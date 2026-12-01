@@ -96,7 +96,6 @@ export function parseMayhemBuild(html: string, slug: string) {
   return {
     augments,
     builds,
-    starter: itemRows("Items Table")[0] ?? [],
     boots: itemRows("Boots Table")[0] ?? [],
   };
 }

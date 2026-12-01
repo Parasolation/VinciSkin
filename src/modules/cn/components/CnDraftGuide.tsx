@@ -3,12 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocalStorage, useMediaQuery } from "usehooks-ts";
 
-import { Button, ExternalLink } from "@/components";
+import { Button } from "@/components";
 import { m } from "@/i18n";
 import type { CnHero } from "@/lib/tauri";
 
 import { cnQueries } from "../api/queries";
-import { type DraftLane, guideUrl, lanes } from "../draftGuide";
+import { type DraftLane, lanes } from "../draftGuide";
 import { CnDraftMatchup } from "./CnDraftMatchup";
 import { CnDraftPool } from "./CnDraftPool";
 import { CnGuideCards } from "./CnGuideCards";
@@ -163,9 +163,6 @@ export function CnDraftGuide({
           {tab === "guide" && !!subject && (
             <div className="flex flex-wrap items-baseline justify-between gap-1">
               <h2 className="text-base font-semibold">{subject.name}</h2>
-              <ExternalLink className="text-meta" href={guideUrl(slug, lane)}>
-                {m.cn_draft_source_action()}
-              </ExternalLink>
             </div>
           )}
           {(subject || tab !== "guide") && (

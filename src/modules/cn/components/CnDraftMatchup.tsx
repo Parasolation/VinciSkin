@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { Button, ExternalLink } from "@/components";
+import { Button } from "@/components";
 import { m } from "@/i18n";
 import type { CnHero } from "@/lib/tauri";
 
 import { cnQueries } from "../api/queries";
-import { type DraftLane, guideUrl } from "../draftGuide";
+import type { DraftLane } from "../draftGuide";
 import { ChampionFace } from "./CnDraftPool";
 import { ItemCard, RuneCard } from "./CnGuideCards";
 import { CnOpeningCard } from "./CnOpeningCard";
@@ -34,7 +34,6 @@ function GeneralItems({
         <Button size="xs" onClick={() => void query.refetch()}>
           {m.cn_draft_retry_action()}
         </Button>
-        <ExternalLink href={guideUrl(slug, lane)}>{m.cn_draft_source_action()}</ExternalLink>
       </div>
     );
   return (
@@ -83,9 +82,6 @@ export function CnDraftMatchup({
           <span>
             {m.cn_draft_filter_label()} {guide?.patch ?? counters.data?.patch}
           </span>
-          <ExternalLink href={guideUrl(slug, lane, opponent)}>
-            {m.cn_draft_pair_source()}
-          </ExternalLink>
         </div>
         <div className="grid grow grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-2 py-1.5">
           <div className="flex min-w-0 items-center gap-2">

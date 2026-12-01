@@ -276,7 +276,7 @@ export function CnOverlayWindow() {
         <div
           className={
             hero
-              ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden min-[550px]:[grid-area:skin]"
+              ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface-900 px-2 min-[550px]:[grid-area:skin]"
               : "hidden"
           }
         >
@@ -287,9 +287,10 @@ export function CnOverlayWindow() {
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
+              {/* Client-style carousel: left/right arrows + clickable 308:560 featured skin card */}
               {previewEntry && (
                 <div
-                  className="relative min-h-0 flex-1 overflow-hidden bg-[#091428]"
+                  className="[container-type:size] relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border-b border-amber-500/20 bg-[#010a13] py-2"
                   onWheel={(event) => {
                     if (Math.abs(event.deltaY) > 4 || Math.abs(event.deltaX) > 4) {
                       stepSkin(event.deltaY > 0 || event.deltaX > 0 ? 1 : -1);
@@ -298,51 +299,53 @@ export function CnOverlayWindow() {
                 >
                   <button
                     type="button"
+                    onClick={() => stepSkin(-1)}
+                    title={m.cn_overlay_prev_action()}
+                    disabled={cards.length < 2}
+                    className="absolute left-1 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#c8aa6e]/40 bg-[#091428]/85 text-[#c8aa6e] transition hover:border-[#c8aa6e] hover:bg-[#1e2328] disabled:hidden"
+                  >
+                    <CaretLeftIcon className="h-5 w-5" weight="bold" />
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => scheduleApply(activeCard?.skin ?? previewEntry)}
                     aria-label={m.cn_overlay_apply_action()}
-                    className="absolute inset-0 grid w-full cursor-pointer place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-300"
+                    className={`relative aspect-[308/560] w-[min(100%,55cqh)] shrink-0 cursor-pointer overflow-hidden rounded-md border bg-[#091428] text-left shadow-xl transition ${
+                      appliedSkinId === activeCard?.skin.skinId ||
+                      activeCard?.chromas.some((c) => c.skinId === appliedSkinId)
+                        ? "border-[#c8aa6e] ring-1 ring-[#c8aa6e]/50"
+                        : "border-[#c8aa6e]/40 hover:border-[#c8aa6e]"
+                    }`}
                   >
                     {previewEntry.artUrl ? (
                       <img
                         src={previewEntry.artUrl}
                         alt={previewEntry.name}
-                        className={`absolute inset-0 size-full object-contain ${hoveredChroma ? "p-2" : ""}`}
+                        className={`h-full w-full object-contain ${hoveredChroma ? "p-1.5" : ""}`}
                       />
                     ) : (
-                      <span className="text-xs text-surface-400">{m.cn_overlay_no_art_hint()}</span>
+                      <div className="flex h-full items-center justify-center text-xs text-[#5b5a56]">
+                        {m.cn_overlay_no_art_hint()}
+                      </div>
                     )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#091428] via-[#091428]/85 to-transparent" />
+                    <div className="absolute inset-x-2.5 bottom-2">
+                      <div className="truncate text-xs font-semibold text-[#f0e6d2] drop-shadow">
+                        {previewEntry.name}
+                      </div>
+                    </div>
                   </button>
-                </div>
-              )}
 
-              {previewEntry && (
-                <div className="flex shrink-0 items-center gap-1 border-t border-[#c8aa6e]/30 bg-[#0a1428] px-2 py-1">
-                  <strong className="min-w-0 flex-1 truncate text-xs font-semibold text-[#f0e6d2]">
-                    {previewEntry.name}
-                  </strong>
-                  {cards.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        title={m.cn_overlay_prev_action()}
-                        onClick={() => stepSkin(-1)}
-                        className="grid size-7 place-items-center rounded text-[#c8aa6e] hover:bg-white/10"
-                      >
-                        <CaretLeftIcon className="size-4" weight="bold" />
-                      </button>
-                      <span className="text-fine text-surface-300 tabular-nums">
-                        {activeIndex + 1} / {cards.length}
-                      </span>
-                      <button
-                        type="button"
-                        title={m.cn_overlay_next_action()}
-                        onClick={() => stepSkin(1)}
-                        className="grid size-7 place-items-center rounded text-[#c8aa6e] hover:bg-white/10"
-                      >
-                        <CaretRightIcon className="size-4" weight="bold" />
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => stepSkin(1)}
+                    title={m.cn_overlay_next_action()}
+                    disabled={cards.length < 2}
+                    className="absolute right-1 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#c8aa6e]/40 bg-[#091428]/85 text-[#c8aa6e] transition hover:border-[#c8aa6e] hover:bg-[#1e2328] disabled:hidden"
+                  >
+                    <CaretRightIcon className="h-5 w-5" weight="bold" />
+                  </button>
                 </div>
               )}
 
@@ -419,8 +422,8 @@ export function CnOverlayWindow() {
               )}
 
               {/* Horizontal skin strip at the bottom (client-style quick jump) */}
-              <div className="shrink-0 overflow-x-auto bg-[#0a1428] px-2 pt-1 pb-2">
-                <ul className="grid auto-cols-[clamp(32px,calc((100%_-_1.25rem)/6),64px)] grid-flow-col gap-1">
+              <div className="shrink-0 overflow-x-auto bg-[#0a1428] pt-1 pb-2">
+                <ul className="flex gap-1.5">
                   {cards.map((card) => {
                     const isSelected =
                       effectiveSkinId === card.skin.skinId ||
@@ -436,7 +439,7 @@ export function CnOverlayWindow() {
                             setHoveredChroma(null);
                             setBrowsedSkinId(card.skin.skinId);
                           }}
-                          className={`relative block h-11 w-full overflow-hidden rounded border transition ${
+                          className={`relative block h-14 w-9 overflow-hidden rounded border transition ${
                             isSelected
                               ? "border-[#c8aa6e] ring-1 ring-[#c8aa6e]/60"
                               : "border-[#3c3c41]/80 opacity-65 hover:border-[#c8aa6e]/60 hover:opacity-100"
@@ -461,7 +464,7 @@ export function CnOverlayWindow() {
           {hero && isMayhemQueue(draft?.queueId) && (
             <div
               ref={setOpeningHost}
-              className="shrink-0 bg-[#0a1428] empty:hidden min-[550px]:pt-2"
+              className="shrink-0 bg-surface-900 pb-2 empty:hidden min-[550px]:pt-1"
             />
           )}
         </div>

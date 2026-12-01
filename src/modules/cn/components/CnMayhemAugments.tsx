@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import atlasEntries from "@/assets/mayhem-augments.json";
 import atlas from "@/assets/mayhem-augments.png";
-import { Button, ExternalLink } from "@/components";
+import { Button } from "@/components";
 import { m } from "@/i18n";
 
 import { cnQueries } from "../api/queries";
@@ -16,14 +16,7 @@ import {
   rarities,
   type Rarity,
 } from "../aramHex";
-import {
-  augmentAssets,
-  rankAugments,
-  referenceUrl,
-  referenceQuery,
-  type Reference,
-  type AugmentRow,
-} from "../mayhemSources";
+import { augmentAssets, rankAugments, referenceQuery, type AugmentRow } from "../mayhemSources";
 
 const tabs = {
   silver: { label: m.cn_mayhem_silver, color: "text-slate-300" },
@@ -73,52 +66,47 @@ function AugmentArt({ name, tile, sources }: { name: string; tile?: number; sour
 
 export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: number }) {
   const [rarity, setRarity] = useState<Rarity>("silver");
-  const [source, setSource] = useState<Reference>("hexdata");
-  const external = useQuery(referenceQuery(source, slug, heroId));
-  const more = useQuery({
-    ...referenceQuery("alun", slug, heroId),
-    enabled: source === "hexdata" && !!slug,
-  });
+  const external = useQuery(referenceQuery("hexdata", slug, heroId));
+  const more = useQuery(referenceQuery("alun", slug, heroId));
+  const fallback = !!heroId && external.isError && more.isError;
   const [search, setSearch] = useState("");
   const assets = useQuery(augmentAssets);
-  const release = useQuery({ ...cnSnapshot, enabled: source === "aramhex" });
+  const release = useQuery({ ...cnSnapshot, enabled: fallback });
   const national = useQuery({
     ...cnHeroStats(release.data),
-    enabled: source === "aramhex" && !!release.data,
+    enabled: fallback && !!release.data,
   });
   const total = heroId ? national.data?.[heroId]?.games : undefined;
-  const stats = useQuery(cnAugmentStats(release.data, !!heroId && source === "aramhex"));
+  const stats = useQuery(cnAugmentStats(release.data, fallback));
   const icons = useQuery(cnQueries.mayhemIcons(slug));
   const artwork = new Map(icons.data?.map((a) => [a.name, a]));
   const byId = new Map(assets.data?.map((a) => [a.id, a]));
   const byName = new Map(assets.data?.map((a) => [a.name, a]));
   const alunRarity = new Map(more.data?.rows.map((a) => [a.name, a.rarity]));
-  const rows: AugmentRow[] =
-    source === "aramhex"
-      ? stats.data && heroId
-        ? popularAugments(stats.data, heroId, rarity)
-        : []
-      : (external.data?.rows.filter(
-          (a) =>
-            (a.rarity ??
-              byId.get(a.id ?? "")?.rarity ??
-              localById.get(a.id ?? "")?.rarity ??
-              stats.data?.catalog[a.id ?? ""]?.rarity ??
-              alunRarity.get(a.name)) === rarity,
-        ) ?? []);
-  const extra =
-    source === "hexdata" ? more.data?.rows.filter((a) => a.rarity === rarity) : undefined;
-  const ranked = rankAugments(rows, source, extra);
+  const rows: AugmentRow[] = fallback
+    ? stats.data && heroId
+      ? popularAugments(stats.data, heroId, rarity)
+      : []
+    : (external.data?.rows.filter(
+        (a) =>
+          (a.rarity ??
+            byId.get(a.id ?? "")?.rarity ??
+            localById.get(a.id ?? "")?.rarity ??
+            stats.data?.catalog[a.id ?? ""]?.rarity ??
+            alunRarity.get(a.name)) === rarity,
+      ) ?? []);
+  const extra = more.data?.rows.filter((a) => a.rarity === rarity);
+  const ranked = rankAugments(rows, fallback ? "aramhex" : "hexdata", extra);
   const term = search.trim().toLowerCase();
   const visible = ranked.filter((a) => a.name.toLowerCase().includes(term));
   const sourceNotes = {
-    alun: [m.cn_mayhem_alun(), source === "hexdata" ? more.data?.date : external.data?.date]
-      .filter(Boolean)
-      .join(" · "),
+    alun: [m.cn_mayhem_alun(), more.data?.date].filter(Boolean).join(" · "),
     hexdata: ["Hexdata", external.data?.date].filter(Boolean).join(" · "),
     aramhex: ["AramHex", release.data?.snapshot_at.slice(0, 10)].filter(Boolean).join(" · "),
   };
-  const active = source === "aramhex" ? stats : external;
+  const loading =
+    external.isLoading || more.isLoading || (fallback && (release.isLoading || stats.isLoading));
+  const failed = external.isError || more.isError;
   return (
     <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow min-[550px]:has-[li:nth-child(3)]:min-h-[260px] min-[550px]:has-[li:nth-child(3)]:basis-0">
       <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
@@ -129,35 +117,8 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
           onChange={(e) => setSearch(e.target.value)}
           aria-label={m.cn_mayhem_search()}
           placeholder={m.cn_mayhem_search()}
-          className="w-20 min-w-0 rounded border border-surface-veil bg-surface-900 px-1.5 py-0.5 text-fine"
+          className="ml-auto w-24 min-w-0 rounded border border-surface-veil bg-surface-900 px-1.5 py-0.5 text-fine"
         />
-        <div className="ml-auto flex items-center gap-1.5">
-          {source !== "hexdata" && (
-            <span className="text-fine text-surface-400">
-              {source === "aramhex"
-                ? release.data?.snapshot_at.slice(5, 10)
-                : external.data?.date?.slice(5)}
-            </span>
-          )}
-          <select
-            value={source}
-            aria-label={m.cn_mayhem_data_source()}
-            onChange={(e) => setSource(e.target.value as Reference)}
-            className="rounded border border-surface-veil bg-surface-900 px-1 py-0.5 text-fine"
-          >
-            <option value="aramhex">AramHex</option>
-            <option value="alun">{m.cn_mayhem_alun()}</option>
-            <option value="hexdata">{m.cn_mayhem_combined()}</option>
-          </select>
-          <ExternalLink href={referenceUrl(source, slug, heroId)} className="text-fine">
-            {source === "hexdata" ? "Hexdata" : m.cn_mayhem_source_page()}
-          </ExternalLink>
-          {source === "hexdata" && (
-            <ExternalLink href={referenceUrl("alun", slug, heroId)} className="text-fine">
-              {m.cn_mayhem_alun()}
-            </ExternalLink>
-          )}
-        </div>
       </div>
       <div role="group" aria-label={m.cn_mayhem_augments()} className="mb-1 grid grid-cols-3 gap-1">
         {rarities.map((kind) => (
@@ -175,7 +136,7 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
       </div>
       {visible.length > 0 ? (
         <div
-          key={source + rarity + term}
+          key={rarity + term}
           className="max-h-[clamp(240px,54vh,680px)] min-h-[180px] flex-1 space-y-1 overflow-y-auto min-[550px]:max-h-none"
         >
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(146px,100%),1fr))] gap-1">
@@ -225,25 +186,24 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
             })}
           </ul>
         </div>
-      ) : term && ranked.length > 0 && !(source === "hexdata" && more.isLoading) ? (
+      ) : term && ranked.length > 0 && !loading ? (
         <p className="p-1 text-fine text-surface-400">{m.cn_mayhem_no_matches()}</p>
-      ) : active.isError ? (
-        <Button size="xs" onClick={() => void active.refetch()}>
+      ) : failed && !loading ? (
+        <Button
+          size="xs"
+          onClick={() => {
+            if (external.isError && heroId) void external.refetch();
+            if (more.isError) void more.refetch();
+            if (release.isError && fallback) void release.refetch();
+            if (stats.isError && fallback && release.data) void stats.refetch();
+          }}
+        >
           {m.cn_draft_retry_action()}
         </Button>
       ) : (
         <p className="p-1 text-fine text-surface-400">
-          {active.isLoading ||
-          (source === "hexdata" && more.isLoading) ||
-          (source === "aramhex" && release.isLoading)
-            ? m.cn_mayhem_cn_loading()
-            : m.cn_draft_empty_hint()}
+          {loading ? m.cn_mayhem_cn_loading() : m.cn_draft_empty_hint()}
         </p>
-      )}
-      {source === "hexdata" && more.isError && (
-        <Button size="xs" variant="ghost" onClick={() => void more.refetch()}>
-          {m.cn_mayhem_alun()} · {m.cn_draft_retry_action()}
-        </Button>
       )}
     </section>
   );

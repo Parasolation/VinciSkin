@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Button, ExternalLink, FormField } from "@/components";
+import { Button, FormField } from "@/components";
 import { m } from "@/i18n";
 import type { CnHero } from "@/lib/tauri";
 
 import { cnQueries } from "../api/queries";
-import { type DraftLane, guideUrl } from "../draftGuide";
+import type { DraftLane } from "../draftGuide";
 import { filterHeroes } from "../skins";
 import { GuideImage } from "./CnGuideCards";
 
@@ -159,16 +159,11 @@ export function CnDraftPool({
           ))}
         </div>
       )}
-      {target &&
-        (counter.isFetching ? (
-          <p role="status" className="text-xs">
-            {m.cn_draft_loading_hint()}
-          </p>
-        ) : (
-          <ExternalLink className="text-xs" href={guideUrl(slug, lane, undefined, "counters")}>
-            {m.cn_draft_pool_source()}
-          </ExternalLink>
-        ))}
+      {target && counter.isFetching && (
+        <p role="status" className="text-xs">
+          {m.cn_draft_loading_hint()}
+        </p>
+      )}
     </section>
   );
 }
