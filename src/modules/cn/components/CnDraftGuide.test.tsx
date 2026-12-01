@@ -8,7 +8,9 @@ import type { CnHero } from "@/lib/tauri";
 import { mockInvoke } from "@/test/mocks/tauri";
 import { createTestQueryClient } from "@/test/utils";
 
+import { parseDraftGuide } from "../draftGuide";
 import { CnDraftGuide } from "./CnDraftGuide";
+import { RuneCard } from "./CnGuideCards";
 
 const heroes: CnHero[] = [
   { id: 54, alias: "Malphite", name: "Malphite", portraitUrl: null, keywords: ["石头人"] },
@@ -84,4 +86,26 @@ it("waits for an explicit opponent when several picks are revealed, and clears a
     within(screen.getByRole("navigation")).getByRole("button", { name: "Guide" }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByAltText("malphite-teemo")).toBeNull();
+});
+
+it("inspects individual runes and clears the detail when the guide changes", () => {
+  const page = (name: string) =>
+    parseDraftGuide(
+      `<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/aatrox/build/top">
+    <button><img src="${cdn}/perkStyle/1.png"></button><div><div><div>
+    <div><img src="${cdn}/perk/1.png" alt="${name}" class="opacity-100"></div>
+    <div><img src="${cdn}/perk/2.png" alt="Other"><strong>54%</strong><strong>8%</strong><span>25</span></div>
+    </div></div></div>`,
+      "aatrox",
+      "top",
+    );
+
+  const view = render(<RuneCard guide={page("Comet")} />);
+  fireEvent.focus(screen.getByRole("button", { name: "Other" }));
+  expect(screen.getByText("54%")).toBeInTheDocument();
+  expect(screen.getByText("8%")).toBeInTheDocument();
+  expect(screen.getByText(/25 games/)).toBeInTheDocument();
+  view.rerender(<RuneCard guide={page("Grasp")} />);
+  expect(screen.queryByText("54%")).toBeNull();
+  expect(screen.getByText("Grasp")).toBeInTheDocument();
 });

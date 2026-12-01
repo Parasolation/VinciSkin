@@ -37,79 +37,173 @@ export function GuideImage({
   );
 }
 
-function RuneTree({
-  rows,
-  label,
-  path,
+type Rune = Guide["primary"][number][number];
+
+function RuneRow({
+  row,
+  onInspect,
+  shards = false,
 }: {
-  rows: Guide["primary"];
-  label: string;
-  path?: GuideIcon;
+  row: Rune[];
+  onInspect: (rune: Rune) => void;
+  shards?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col justify-end gap-1.5 px-1">
-      {rows.map((row, rowIndex) => (
-        <div key={rowIndex} className="flex items-center justify-evenly gap-0.5">
-          {row.map((rune, i) => (
-            <GuideImage
-              key={i}
-              entry={rune}
-              hint={rune.selected ? m.cn_draft_selected_hint({ name: rune.name }) : rune.name}
-              className={`aspect-square w-[clamp(16px,6cqw,28px)] rounded-full object-cover ${rune.selected ? "bg-surface-950 ring-1 ring-accent-400" : "opacity-40 grayscale"}`}
-            />
-          ))}
-        </div>
+    <div className="flex min-w-0 items-center justify-evenly gap-1">
+      {row.map((rune, index) => (
+        <button
+          type="button"
+          key={index}
+          aria-label={rune.selected ? m.cn_draft_selected_hint({ name: rune.name }) : rune.name}
+          onMouseEnter={() => onInspect(rune)}
+          onFocus={() => onInspect(rune)}
+          onClick={() => onInspect(rune)}
+          className={`min-w-0 rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent-400 ${shards ? "w-[clamp(22px,6.5cqw,30px)]" : "w-[clamp(30px,8.5cqw,40px)]"}`}
+        >
+          <GuideImage
+            entry={rune}
+            hint={[
+              rune.name,
+              rune.pickRate && m.cn_draft_pick_label({ rate: rune.pickRate }),
+              rune.winRate && m.cn_draft_winrate_label() + " " + rune.winRate,
+              rune.games && m.cn_draft_games_label({ count: rune.games }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            className={`aspect-square w-full rounded-full object-cover ${rune.selected ? "bg-surface-950 ring-2 ring-accent-400" : "bg-surface-950 opacity-55 grayscale hover:opacity-90"}`}
+          />
+        </button>
       ))}
-      <p className="flex items-center justify-center gap-1 pt-1 text-xs text-surface-300">
-        {path && <GuideImage entry={path} className="size-4 object-contain" />}
-        {label}
-      </p>
     </div>
   );
 }
 
-export function RuneCard({ guide }: { guide: Guide }) {
+function RuneTree({
+  rows,
+  label,
+  path,
+  onInspect,
+}: {
+  rows: Rune[][];
+  label: string;
+  path?: GuideIcon;
+  onInspect: (rune: Rune) => void;
+}) {
   return (
-    <section className="overflow-hidden rounded-md bg-surface-800">
-      <header className="flex items-center justify-between gap-2 border-b border-surface-veil px-3 py-2">
-        <h3 className="flex items-center gap-2 font-semibold text-surface-100">
-          {guide.keystone && (
-            <GuideImage entry={guide.keystone} className="size-8 rounded-full bg-surface-950" />
-          )}
-          {guide.keystone?.name ?? m.cn_draft_runes_title()}
-        </h3>
-        <div className="flex gap-3 text-center text-fine leading-tight text-surface-400">
-          {guide.runePickRate && (
-            <div>
-              <strong className="block text-xs text-surface-100">{guide.runePickRate}</strong>
-              {m.cn_draft_pickrate_label()}
+    <div className="min-w-0">
+      <h4 className="mb-3 flex items-center gap-1.5 text-xs text-surface-400">
+        {path && <GuideImage entry={path} className="size-5 object-contain" />}
+        {path && <b className="text-sm text-surface-100">{path.name}</b>}
+        {label}
+      </h4>
+      <div className="grid gap-3 rounded-md bg-surface-900 px-1.5 py-3">
+        {rows.map((row, index) => (
+          <RuneRow key={index} row={row} onInspect={onInspect} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RuneRates({ pickRate, winRate }: { pickRate?: string; winRate?: string }) {
+  return (
+    <div className="flex shrink-0 gap-3 text-right text-fine leading-tight text-surface-400">
+      {[
+        [m.cn_draft_pickrate_label(), pickRate],
+        [m.cn_draft_winrate_label(), winRate],
+      ].map(
+        ([label, rate]) =>
+          rate && (
+            <div key={label}>
+              <strong className="block text-sm text-surface-100 tabular-nums">{rate}</strong>
+              {label}
             </div>
-          )}
-          {guide.runeWinRate && (
-            <div>
-              <strong className="block text-xs text-accent-400">{guide.runeWinRate}</strong>
-              {m.cn_draft_winrate_label()}
-            </div>
-          )}
-        </div>
-      </header>
-      {guide.primary.length ? (
-        <div className="grid grid-cols-[1.22fr_1fr_1fr] divide-x divide-surface-veil px-1 py-2.5">
-          <RuneTree
-            rows={guide.primary}
-            path={guide.paths[0]}
-            label={guide.paths[0]?.name ?? m.cn_draft_primary_label()}
-          />
-          <RuneTree
-            rows={guide.secondary}
-            path={guide.paths[1]}
-            label={guide.paths[1]?.name ?? m.cn_draft_secondary_label()}
-          />
-          <RuneTree rows={guide.shards} label={m.cn_draft_shards_label()} />
-        </div>
-      ) : (
-        <p className="p-2">{m.cn_draft_empty_hint()}</p>
+          ),
       )}
+    </div>
+  );
+}
+
+/** Recommended rune page and individual rune statistics from the same guide. */
+export function RuneCard({ guide }: { guide: Guide }) {
+  const [inspection, setInspection] = useState<{ guide: Guide; rune: Rune } | null>(null);
+  const rune =
+    inspection?.guide === guide
+      ? inspection.rune
+      : guide.primary[0]?.find((option) => option.selected);
+  const inspect = (option: Rune) => setInspection({ guide, rune: option });
+
+  return (
+    <section className="@container overflow-hidden rounded-md bg-surface-800">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-veil px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          {guide.keystone && (
+            <GuideImage entry={guide.keystone} className="size-10 rounded-full bg-surface-950" />
+          )}
+          <div>
+            <h3 className="font-semibold text-surface-100">
+              {guide.keystone?.name ?? m.cn_draft_runes_title()}
+            </h3>
+            <p className="text-fine text-surface-400">
+              {m.cn_draft_runes_title()}
+              {guide.runeGames && <> · {m.cn_draft_games_label({ count: guide.runeGames })}</>}
+            </p>
+          </div>
+        </div>
+        <RuneRates pickRate={guide.runePickRate} winRate={guide.runeWinRate} />
+      </header>
+      {guide.primary.length > 0 && (
+        <>
+          <div className="grid gap-4 px-3 py-3 @[330px]:grid-cols-[1.15fr_1fr]">
+            <RuneTree
+              rows={guide.primary}
+              label={m.cn_draft_primary_label()}
+              path={guide.paths[0]}
+              onInspect={inspect}
+            />
+            {guide.secondary.length > 0 && (
+              <RuneTree
+                rows={guide.secondary}
+                label={m.cn_draft_secondary_label()}
+                path={guide.paths[1]}
+                onInspect={inspect}
+              />
+            )}
+          </div>
+          {guide.shards.length > 0 && (
+            <div className="border-t border-surface-veil px-3 py-2.5">
+              <h4 className="mb-2 text-xs font-medium text-surface-300">
+                {m.cn_draft_shards_label()}
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {guide.shards.map((row, index) => (
+                  <div key={index} className="min-w-20 flex-1 rounded-md bg-surface-900 p-1.5">
+                    <RuneRow row={row} onInspect={inspect} shards />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-3 py-2">
+            {rune && (
+              <>
+                <div className="flex items-center gap-2">
+                  <GuideImage entry={rune} className="size-7 rounded-full" />
+                  <div>
+                    <strong className="block text-xs text-surface-100">{rune.name}</strong>
+                    <span className="text-fine text-surface-400">
+                      {rune.games && <>{m.cn_draft_games_label({ count: rune.games })} · </>}
+                      {m.cn_draft_rune_inspect()}
+                    </span>
+                  </div>
+                </div>
+                <RuneRates pickRate={rune.pickRate} winRate={rune.winRate} />
+              </>
+            )}
+          </div>
+        </>
+      )}
+      {guide.primary.length === 0 && <p className="p-2">{m.cn_draft_empty_hint()}</p>}
     </section>
   );
 }

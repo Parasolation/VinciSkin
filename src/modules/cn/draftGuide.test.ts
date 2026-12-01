@@ -14,7 +14,7 @@ function matchup(label: string, name: string, rate: string) {
 }
 
 function optionRow(type: string, first: string, second: string) {
-  return `<div><div><img alt="${first}" src="${cdn}/${type}/1.png" class="opacity-100"></div>
+  return `<div><div><img alt="${first}" src="${cdn}/${type}/1.png" class="opacity-100"><div><strong>51.7%</strong><strong>70%</strong><span>2,345</span></div></div>
     <div><img alt="${second}" src="${cdn}/${type}/2.png" class="grayscale"></div></div>`;
 }
 
@@ -35,7 +35,7 @@ describe("OP.GG draft guide", () => {
   it("keeps rune choices in their tree rows, including duplicate selected shards", () => {
     const page =
       canonical +
-      `<button><img src="${cdn}/perkStyle/1.png" alt="Precision"><img src="${cdn}/perk/1.png" alt="Conqueror"></button>
+      `<button><img src="${cdn}/perkStyle/1.png" alt="Precision"><img src="${cdn}/perk/1.png" alt="Conqueror"><strong>61%</strong><span>1,900 场比赛</span><strong>53%</strong></button>
       <div><div>${optionRow("perk", "Conqueror", "Other")}</div><div></div>
       <div>${optionRow("perk", "Resolve rune", "Other")}</div><div>
       ${optionRow("perkShard", "Force", "Speed")}${optionRow("perkShard", "Force", "Health")}</div></div>`;
@@ -44,6 +44,10 @@ describe("OP.GG draft guide", () => {
       ["Conqueror", true],
       ["Other", false],
     ]);
+    expect(g.runeGames).toBe("1,900");
+    expect(g.primary[0][0]).toMatchObject({ winRate: "51.7%", pickRate: "70%", games: "2,345" });
+    expect(g.primary[0][1].winRate).toBeUndefined();
+    expect(g.shards[1][0].games).toBe("2,345");
     expect(g.secondary[0][0].name).toBe("Resolve rune");
     expect(g.shards.map((row) => row[0].name)).toEqual(["Force", "Force"]);
     expect(g.keystone?.src).toBe(cdn + "/perk/1.png");

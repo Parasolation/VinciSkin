@@ -56,6 +56,7 @@
   "cn_draft_saved_count": "已收藏 {count} 位",
   "cn_draft_secondary_label": "副系",
   "cn_draft_selected_hint": "{name}（已选）",
+  "cn_draft_rune_inspect": "点选图标查看单枚符文数据",
   "cn_draft_shards_label": "碎片",
   "cn_draft_slot_label": "敌方第 {number} 位",
   "cn_draft_small": "小样本",

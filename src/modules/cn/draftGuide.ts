@@ -31,10 +31,20 @@ function runeRows(tree?: Element) {
       Array.from(row.children).every((cell) => cell.querySelectorAll(selector).length === 1),
   );
   return rows.map((row) =>
-    Array.from(row.querySelectorAll<HTMLImageElement>(selector), (img) => ({
-      ...icon(img),
-      selected: img.classList.contains("opacity-100"),
-    })),
+    Array.from(row.children, (cell) => {
+      const img = cell.querySelector<HTMLImageElement>(selector)!;
+      const rates = cell.querySelectorAll("strong");
+      const percent = (el?: Element) => el?.textContent.trim().match(/^\d+(?:\.\d+)?%$/)?.[0];
+      const games = rates[1]?.nextElementSibling?.textContent.trim().match(/^[\d,]+$/)?.[0];
+
+      return {
+        ...icon(img),
+        selected: img.classList.contains("opacity-100"),
+        winRate: percent(rates[0]),
+        pickRate: percent(rates[1]),
+        games,
+      };
+    }),
   );
 }
 
@@ -177,6 +187,7 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
     primary,
     secondary: runeRows(trees[1]),
     shards: runeRows(trees[2]),
+    runeGames: rates?.[0]?.nextElementSibling?.textContent.trim().match(/^([\d,]+)\s*场比赛$/)?.[1],
     runePickRate: rates?.[0]?.textContent.trim(),
     runeWinRate: rates?.[1]?.textContent.trim(),
     core,

@@ -59,6 +59,7 @@
   "cn_draft_saved_count": "{count} saved",
   "cn_draft_secondary_label": "Secondary",
   "cn_draft_selected_hint": "{name} (selected)",
+  "cn_draft_rune_inspect": "Select a rune to inspect its stats",
   "cn_draft_shards_label": "Shards",
   "cn_draft_slot_label": "Enemy slot {number}",
   "cn_draft_small": "Small sample",

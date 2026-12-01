@@ -5,13 +5,15 @@
 //! as champ select ends or the game starts.
 
 use parking_lot::Mutex;
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
 
 use crate::state::{CnOverlayAlign, CnOverlaySide, SettingsState};
 
 const OVERLAY_LABEL: &str = "cn-overlay";
 const OVERLAY_WIDTH: f64 = 760.0;
-const OVERLAY_HEIGHT: f64 = 650.0;
+const OVERLAY_HEIGHT: f64 = 760.0;
 const DOCK_GAP_LOGICAL: f64 = 8.0;
 
 #[derive(Default)]
@@ -198,15 +200,18 @@ fn dock_beside_rect(
         .map(|m| m.scale_factor())
         .unwrap_or_else(|| window.scale_factor().unwrap_or(1.0));
 
-    let size = window.outer_size().ok();
-    let width = size.map_or((OVERLAY_WIDTH * scale).round() as i32, |s| s.width as i32);
-    let height = size.map_or((OVERLAY_HEIGHT * scale).round() as i32, |s| s.height as i32);
+    let current_scale = window.scale_factor().unwrap_or(scale);
+    let logical_width = window
+        .inner_size()
+        .map_or(OVERLAY_WIDTH, |size| f64::from(size.width) / current_scale);
+    let width = (logical_width * scale).round() as i32;
     let gap = (DOCK_GAP_LOGICAL * scale).round() as i32;
 
     let (mon_left, mon_top, mon_right, mon_bottom) = match monitor {
         Some(m) => {
-            let pos = m.position();
-            let size = m.size();
+            let area = m.work_area();
+            let pos = area.position;
+            let size = area.size;
             (
                 pos.x,
                 pos.y,
@@ -217,6 +222,7 @@ fn dock_beside_rect(
         None => (0, 0, i32::MAX / 2, i32::MAX / 2),
     };
 
+    let height = (bottom - top).min(mon_bottom - mon_top).max(1);
     let right_x = right + gap;
     let left_x = left - gap - width;
 
@@ -249,6 +255,11 @@ fn dock_beside_rect(
     let y = target_y.clamp(mon_top, max_y);
 
     let _ = window.set_position(PhysicalPosition::new(x, y));
+
+    let target_size = PhysicalSize::new(width as u32, height as u32);
+    if window.inner_size().ok() != Some(target_size) {
+        let _ = window.set_size(target_size);
+    }
 }
 
 #[cfg(windows)]
@@ -256,7 +267,9 @@ fn find_league_client_rect() -> Option<(i32, i32, i32, i32)> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Foundation::RECT;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowRect, IsWindowVisible};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, GetWindowRect, IsIconic, IsWindowVisible,
+    };
 
     fn wide(text: &str) -> Vec<u16> {
         OsStr::new(text)
@@ -271,7 +284,7 @@ fn find_league_client_rect() -> Option<(i32, i32, i32, i32)> {
     if hwnd.is_null() {
         hwnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
     }
-    if hwnd.is_null() || unsafe { IsWindowVisible(hwnd) } == 0 {
+    if hwnd.is_null() || unsafe { IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 } {
         return None;
     }
 

@@ -266,13 +266,21 @@ export function CnOverlayWindow() {
               {/* Client-style carousel: left/right arrows + clickable 308:560 featured skin card */}
               {previewEntry && (
                 <div
-                  className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border-b border-amber-500/20 bg-[#010a13] px-10 py-3"
+                  className="[container-type:size] relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border-b border-amber-500/20 bg-[#010a13] px-3 py-3"
                   onWheel={(event) => {
                     if (Math.abs(event.deltaY) > 4 || Math.abs(event.deltaX) > 4) {
                       stepSkin(event.deltaY > 0 || event.deltaX > 0 ? 1 : -1);
                     }
                   }}
                 >
+                  {previewEntry.artUrl && (
+                    <img
+                      src={previewEntry.artUrl}
+                      alt=""
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 blur-lg"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => stepSkin(-1)}
@@ -286,7 +294,7 @@ export function CnOverlayWindow() {
                     type="button"
                     onClick={() => scheduleApply(activeCard?.skin ?? previewEntry)}
                     title={m.cn_overlay_apply_action()}
-                    className={`group relative aspect-[308/560] h-full cursor-pointer overflow-hidden rounded-md border bg-[#091428] text-left shadow-xl transition ${
+                    className={`relative aspect-[308/560] w-[min(100%,55cqh)] shrink-0 cursor-pointer overflow-hidden rounded-md border bg-[#091428] text-left shadow-xl transition ${
                       appliedSkinId === activeCard?.skin.skinId ||
                       activeCard?.chromas.some((c) => c.skinId === appliedSkinId)
                         ? "border-[#c8aa6e] ring-1 ring-[#c8aa6e]/50"
@@ -297,11 +305,7 @@ export function CnOverlayWindow() {
                       <img
                         src={previewEntry.artUrl}
                         alt={previewEntry.name}
-                        className={`h-full w-full transition duration-150 ${
-                          hoveredChroma
-                            ? "object-contain p-1.5"
-                            : "object-cover object-top group-hover:scale-[1.02]"
-                        }`}
+                        className={`h-full w-full object-contain ${hoveredChroma ? "p-1.5" : ""}`}
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-xs text-[#5b5a56]">
