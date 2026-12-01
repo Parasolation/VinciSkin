@@ -20,7 +20,7 @@ it("reads an enemy before the local pick, switches guides without skin commands 
   mockInvoke.mockImplementation(async (_command, { slug, lane }) => ({
     ok: true,
     value: `<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/${slug}/build/${lane}">
-      <table><caption>Builds Table</caption><tbody><tr><td><img src="/item/1" alt="${slug}-${lane}"></td></tr></tbody></table>`,
+      <table><caption>Builds Table</caption><tbody><tr><td><img src="https://opgg-static.akamaized.net/meta/images/lol/16.23.1/item/1.png" alt="${slug}-${lane}"></td></tr></tbody></table>`,
   }));
   const client = createTestQueryClient();
   const view = (own: CnHero | null, enemy: number) => (
@@ -35,21 +35,21 @@ it("reads an enemy before the local pick, switches guides without skin commands 
     </QueryClientProvider>
   );
   const { rerender } = render(view(null, 266));
-  await screen.findByText("aatrox-top");
+  await screen.findByAltText("aatrox-top");
 
   rerender(view(heroes[0], 266));
-  await screen.findByText("malphite-top");
+  await screen.findByAltText("malphite-top");
   fireEvent.click(screen.getByRole("button", { name: "Aatrox" }));
-  await screen.findByText("aatrox-top");
+  await screen.findByAltText("aatrox-top");
   fireEvent.click(screen.getByRole("button", { name: "Mid" }));
-  await screen.findByText("aatrox-mid");
+  await screen.findByAltText("aatrox-mid");
   fireEvent.click(screen.getByRole("button", { name: "My champion" }));
-  await screen.findByText("malphite-top");
+  await screen.findByAltText("malphite-top");
   expect(mockInvoke.mock.calls.map((call) => call[0])).toEqual(
     Array(3).fill("get_opgg_draft_page"),
   );
 
   rerender(view(null, 0));
-  await waitFor(() => expect(screen.queryByText("malphite-top")).toBeNull());
+  await waitFor(() => expect(screen.queryByAltText("malphite-top")).toBeNull());
   expect(screen.getByRole("button", { name: "My champion" })).toBeDisabled();
 });

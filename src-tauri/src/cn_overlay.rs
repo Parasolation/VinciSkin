@@ -10,8 +10,8 @@ use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, Web
 use crate::state::{CnOverlayAlign, CnOverlaySide, SettingsState};
 
 const OVERLAY_LABEL: &str = "cn-overlay";
-const OVERLAY_WIDTH: f64 = 650.0;
-const OVERLAY_HEIGHT: f64 = 575.0;
+const OVERLAY_WIDTH: f64 = 760.0;
+const OVERLAY_HEIGHT: f64 = 650.0;
 const DOCK_GAP_LOGICAL: f64 = 8.0;
 
 #[derive(Default)]

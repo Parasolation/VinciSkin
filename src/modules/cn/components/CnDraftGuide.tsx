@@ -6,7 +6,8 @@ import { m } from "@/i18n";
 import type { CnHero } from "@/lib/tauri";
 
 import { cnQueries } from "../api/queries";
-import { type DraftLane, guideUrl, lanes, type parseDraftGuide } from "../draftGuide";
+import { type DraftLane, guideUrl, lanes } from "../draftGuide";
+import { CnGuideCards } from "./CnGuideCards";
 
 const laneLabels = {
   top: m.cn_draft_top_label,
@@ -15,91 +16,6 @@ const laneLabels = {
   adc: m.cn_draft_adc_label,
   support: m.cn_draft_support_label,
 };
-
-type Guide = ReturnType<typeof parseDraftGuide>;
-
-function Matchups({ title, rows, name }: { title: string; rows: Guide["weak"]; name: string }) {
-  return (
-    <section>
-      <h3 className="font-semibold text-surface-100">{title}</h3>
-      {rows.length ? (
-        <ul className="mt-1 divide-y divide-surface-veil">
-          {rows.map((row) => (
-            <li key={row.name} className="flex items-baseline gap-2 py-1">
-              <span className="flex-1">{row.name}</span>
-              <span className="text-meta text-surface-400">
-                {row.games && m.cn_draft_games_label({ count: row.games })}
-              </span>
-              <span title={m.cn_draft_rate_label({ name })} className="font-medium tabular-nums">
-                {row.rate}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>{m.cn_draft_empty_hint()}</p>
-      )}
-    </section>
-  );
-}
-
-function GuideDetails({
-  guide,
-  name,
-  opponent,
-}: {
-  guide: Guide;
-  name: string;
-  opponent: boolean;
-}) {
-  const matchups = (
-    <div className="space-y-2">
-      <p className="border-t border-surface-veil pt-2 text-meta text-surface-400">
-        {m.cn_draft_rate_label({ name })}
-      </p>
-      <Matchups title={m.cn_draft_weak_title({ name })} rows={guide.weak} name={name} />
-      <Matchups title={m.cn_draft_strong_title({ name })} rows={guide.strong} name={name} />
-    </div>
-  );
-  return (
-    <div className="space-y-3">
-      {opponent && matchups}
-      <section>
-        <h3 className="font-semibold text-surface-100">{m.cn_draft_runes_title()}</h3>
-        <p className="text-accent-400">{guide.paths.join(" / ")}</p>
-        <p>{guide.runes.join(" · ") || m.cn_draft_empty_hint()}</p>
-        {guide.shards.length > 0 && (
-          <p className="text-meta text-surface-300">
-            {m.cn_draft_shards_label()} · {guide.shards.join(" / ")}
-          </p>
-        )}
-      </section>
-      <section>
-        <h3 className="font-semibold text-surface-100">{m.cn_draft_build_title()}</h3>
-        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {(
-            [
-              [m.cn_draft_starter_label(), guide.starter],
-              [m.cn_draft_boots_label(), guide.boots],
-              [m.cn_draft_core_label(), guide.core],
-            ] as const
-          ).map(([label, build]) => (
-            <div key={label} className="contents">
-              <dt className="text-surface-400">{label}</dt>
-              <dd>{build.names.join(" → ") || m.cn_draft_empty_hint()}</dd>
-            </div>
-          ))}
-        </dl>
-        {guide.core.pickRate && (
-          <p className="text-meta text-surface-400">
-            {m.cn_draft_pick_label({ rate: guide.core.pickRate })}
-          </p>
-        )}
-      </section>
-      {!opponent && matchups}
-    </div>
-  );
-}
 
 /** Champion guides for the local pick and the five visible opponent slots. */
 export function CnDraftGuide({
@@ -130,28 +46,14 @@ export function CnDraftGuide({
       data-draft-guide
       className="flex min-h-0 min-w-0 flex-col border-s border-surface-veil bg-surface-900 text-row text-surface-200"
     >
-      <div className="space-y-2 border-b border-surface-veil p-3">
-        <div className="flex items-center justify-between gap-1">
-          <h2 className="font-semibold">{m.cn_draft_enemies_label()}</h2>
-          <Button
-            size="xs"
-            compact
-            disabled={!own}
-            aria-pressed={!!own && subject?.id === own.id}
-            onClick={() => {
-              setEnemyId(null);
-              setLane("top");
-            }}
-          >
-            {m.cn_draft_own_action()}
-          </Button>
-        </div>
-        <div className="grid grid-cols-5 gap-1">
+      <div className="flex shrink-0 items-center gap-2 border-b border-surface-veil p-2">
+        <h2 className="text-xs font-semibold text-surface-200">{m.cn_draft_enemies_label()}</h2>
+        <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
           {picks.map((pick, i) => (
             <Button
               key={i}
               variant={pick && subject?.id === pick.id ? "duotone" : "outline"}
-              className="h-auto min-w-0 flex-col gap-0.5 overflow-hidden px-0.5 py-1"
+              className="h-auto min-w-0 gap-1 overflow-hidden px-1 py-1"
               disabled={!pick}
               aria-pressed={!!pick && subject?.id === pick.id}
               title={pick?.name ?? m.cn_draft_slot_label({ number: i + 1 })}
@@ -163,20 +65,32 @@ export function CnDraftGuide({
               }}
             >
               {pick?.portraitUrl ? (
-                <img alt="" src={pick.portraitUrl} className="size-7 rounded-sm" />
+                <img alt="" src={pick.portraitUrl} className="size-8 rounded-sm" />
               ) : (
                 <span className="grid size-7 place-items-center" aria-hidden>
                   —
                 </span>
               )}
-              <span className="max-w-full truncate text-fine">
+              <span className="sr-only">
                 {pick?.name ?? m.cn_draft_slot_label({ number: i + 1 })}
               </span>
             </Button>
           ))}
         </div>
+        <Button
+          size="xs"
+          compact
+          disabled={!own}
+          aria-pressed={!!own && subject?.id === own.id}
+          onClick={() => {
+            setEnemyId(null);
+            setLane("top");
+          }}
+        >
+          {m.cn_draft_own_action()}
+        </Button>
       </div>
-      <div key={slug + lane} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+      <div key={slug + lane} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
         {!!subject && (
           <div className="flex flex-wrap items-baseline justify-between gap-1">
             <h2 className="text-base font-semibold">{subject.name}</h2>
@@ -217,7 +131,7 @@ export function CnDraftGuide({
         ) : !subject ? (
           <p role="status">{m.cn_draft_waiting_hint()}</p>
         ) : query.data ? (
-          <GuideDetails guide={query.data} name={subject.name} opponent={subject !== own} />
+          <CnGuideCards guide={query.data} name={subject.name} opponent={subject !== own} />
         ) : query.isError ? (
           <div role="status">
             <p>{m.cn_draft_unavailable_hint()}</p>

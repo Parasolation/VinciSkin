@@ -1,14 +1,36 @@
 export const lanes = ["top", "jungle", "mid", "adc", "support"] as const;
 export type DraftLane = (typeof lanes)[number];
 
+export interface GuideIcon {
+  name: string;
+  src: string | null;
+}
+
 export function guideUrl(slug: string, lane: DraftLane) {
   return `https://op.gg/zh-cn/lol/champions/${encodeURIComponent(slug)}/build/${lane}?region=global&tier=emerald_plus&type=ranked`;
 }
 
-function imageNames(root: ParentNode | null | undefined, selector: string): string[] {
-  return Array.from(root?.querySelectorAll<HTMLImageElement>(selector) ?? [], (img) =>
-    img.alt.trim(),
-  ).filter(Boolean);
+function icon(img: HTMLImageElement): GuideIcon {
+  const src = img.getAttribute("src") ?? "";
+  return {
+    name: img.alt.trim(),
+    src: src.startsWith("https://opgg-static.akamaized.net/meta/images/lol/") ? src : null,
+  };
+}
+
+function runeRows(tree?: Element) {
+  const selector = 'img[src*="/perk/"], img[src*="/perkShard/"]';
+  const rows = Array.from(tree?.querySelectorAll("div") ?? []).filter(
+    (row) =>
+      row.children.length >= 2 &&
+      Array.from(row.children).every((cell) => cell.querySelectorAll(selector).length === 1),
+  );
+  return rows.map((row) =>
+    Array.from(row.querySelectorAll<HTMLImageElement>(selector), (img) => ({
+      ...icon(img),
+      selected: img.classList.contains("opacity-100"),
+    })),
+  );
 }
 
 function opponents(page: DocumentFragment, heading: string) {
@@ -18,15 +40,15 @@ function opponents(page: DocumentFragment, heading: string) {
   const group = label?.parentElement?.nextElementSibling;
   return Array.from(group?.querySelectorAll('a[href*="target_champion="]') ?? []).flatMap(
     (link) => {
-      const name = link.querySelector("img")?.alt;
+      const img = link.querySelector("img");
       const rate = link.querySelector("strong")?.textContent.trim();
       const games = link.querySelector("span > span")?.textContent.trim();
-      return name && rate && /^\d+(\.\d+)?%$/.test(rate) ? [{ name, rate, games }] : [];
+      return img?.alt && rate && /^\d+(\.\d+)?%$/.test(rate) ? [{ ...icon(img), rate, games }] : [];
     },
   );
 }
 
-/** Extracts text from OP.GG's server-rendered guide in an inert template. */
+/** Reads the first recommended rune page, popular item rows and matchup cards from public OP.GG markup. */
 export function parseDraftGuide(html: string, slug: string, lane: DraftLane) {
   const template = document.createElement("template");
   template.innerHTML = html;
@@ -43,35 +65,47 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane) {
   function items(caption: string) {
     const table = tables.find((t) => t.querySelector("caption")?.textContent === caption);
     const row = table?.querySelector("tbody tr");
-    const names = Array.from(
+    const icons = Array.from(
       row?.querySelectorAll<HTMLImageElement>('td:first-child img[src*="/item/"]') ?? [],
-    )
-      .map((img) => {
-        const count = img.parentElement?.parentElement?.textContent.trim();
-        return count && /^\d+$/.test(count) ? `${img.alt} ×${count}` : img.alt;
-      })
-      .filter(Boolean);
-    return { names, pickRate: row?.querySelector("td:nth-child(2) strong")?.textContent.trim() };
+      (img) => {
+        const text = img.parentElement?.parentElement?.textContent.trim() ?? "";
+        return { ...icon(img), count: /^\d+$/.test(text) ? Number(text) : 1 };
+      },
+    );
+    return {
+      icons,
+      pickRate: row?.querySelector("td:nth-child(2) strong")?.textContent.trim(),
+      winRate: row?.querySelector("td:nth-child(3) strong")?.textContent.trim(),
+    };
   }
 
-  const runeButton = page.querySelector('button img[src*="/perkStyle/"]')?.closest("button");
-  const runePanel = runeButton?.parentElement;
-  const paths = imageNames(runeButton, 'img[src*="/perkStyle/"]');
-  const runes = imageNames(runePanel, 'img.opacity-100[src*="/perk/"]');
-  const shards = imageNames(runePanel, 'img.opacity-100[src*="/perkShard/"]').slice(0, 3);
+  const button = page.querySelector('button img[src*="/perkStyle/"]')?.closest("button");
+  const trees = Array.from(button?.nextElementSibling?.children ?? []).filter((el) =>
+    el.querySelector('img[src*="/perk/"], img[src*="/perkShard/"]'),
+  );
+  const paths = Array.from(
+    button?.querySelectorAll<HTMLImageElement>('img[src*="/perkStyle/"]') ?? [],
+    icon,
+  );
+  const keystoneImage = button?.querySelector<HTMLImageElement>('img[src*="/perk/"]');
+  const rates = button?.querySelectorAll("strong");
+  const primary = runeRows(trees[0]);
   const core = items("Builds Table");
   const weak = opponents(page, "劣势对抗");
   const strong = opponents(page, "优势对抗");
-
-  if (!runes.length && !core.names.length && !weak.length && !strong.length) {
+  if (!primary.length && !core.icons.length && !weak.length && !strong.length) {
     throw new Error("No supported guide sections");
   }
 
   return {
     patch: page.querySelector("h1")?.textContent.match(/\d+\.\d+/)?.[0],
     paths,
-    runes,
-    shards,
+    keystone: keystoneImage ? icon(keystoneImage) : null,
+    primary,
+    secondary: runeRows(trees[1]),
+    shards: runeRows(trees[2]),
+    runePickRate: rates?.[0]?.textContent.trim(),
+    runeWinRate: rates?.[1]?.textContent.trim(),
     core,
     starter: items("Items Table"),
     boots: items("Boots Table"),

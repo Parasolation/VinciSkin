@@ -246,7 +246,7 @@ export function CnOverlayWindow() {
         </button>
       </header>
 
-      <main className="grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] min-[550px]:grid-rows-1">
+      <main className="grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:grid-rows-1">
         <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
           {skins.isPending || !hero ? (
             <div className="flex flex-1 items-center justify-center gap-2 text-xs text-[#a09b8c]">
