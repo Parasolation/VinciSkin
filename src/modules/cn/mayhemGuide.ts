@@ -1,9 +1,10 @@
 import { z } from "zod";
 
+import mayhemQueues from "../../../src-tauri/mayhem-queues.json";
 import { guideIcon, readPage } from "./draftGuide";
 import { opggRecords } from "./opggRecords";
 
-const queues = new Set([2400, 2401, 2403, 2405, 2410, 3240, 3270]);
+const queues = new Set(mayhemQueues);
 
 export function isMayhemQueue(id?: number | null) {
   return id != null && queues.has(id);
@@ -96,6 +97,5 @@ export function parseMayhemBuild(html: string, slug: string) {
   return {
     augments,
     builds,
-    boots: itemRows("Boots Table")[0] ?? [],
   };
 }

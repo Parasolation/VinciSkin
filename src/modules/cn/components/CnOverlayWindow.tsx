@@ -29,7 +29,7 @@ export function CnOverlayWindow() {
   const draft = status.data?.running ? status.data : null;
   const championId = draft?.currentChampion ?? null;
   const [browsedSkinId, setBrowsedSkinId] = useState<number | null>(null);
-  const [openingHost, setOpeningHost] = useState<HTMLDivElement | null>(null);
+  const [buildHost, setBuildHost] = useState<HTMLDivElement | null>(null);
   const [hoveredChroma, setHoveredChroma] = useState<CnSkin | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(
@@ -269,14 +269,14 @@ export function CnOverlayWindow() {
         data-skin-side={skinOnRight ? "right" : "left"}
         className={
           hero
-            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] [--skin-track:0.84fr] data-[mayhem=true]:[--skin-track:0.90fr] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,var(--skin-track))_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_setup'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,var(--skin-track))] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'setup_setup']"
+            ? "group/draft grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] [--skin-track:0.84fr] data-[mayhem=true]:[--skin-track:0.90fr] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,var(--skin-track))_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_setup'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,var(--skin-track))] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'setup_setup']"
             : "grid min-h-0 flex-1 grid-rows-1"
         }
       >
         <div
           className={
             hero
-              ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface-900 px-2 min-[550px]:[grid-area:skin]"
+              ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface-900 px-2 group-data-[mayhem=true]/draft:[container-type:inline-size] min-[550px]:[grid-area:skin]"
               : "hidden"
           }
         >
@@ -286,11 +286,11 @@ export function CnOverlayWindow() {
               <span>{hero ? m.cn_overlay_loading_hint() : m.cn_overlay_waiting_hint()}</span>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 flex-1 flex-col group-data-[mayhem=true]/draft:flex-initial">
               {/* Client-style carousel: left/right arrows + clickable 308:560 featured skin card */}
               {previewEntry && (
                 <div
-                  className="[container-type:size] relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border-b border-amber-500/20 bg-[#010a13] py-2"
+                  className="[container-type:size] relative flex min-h-0 flex-1 items-center justify-center overflow-hidden border-b border-amber-500/20 bg-[#010a13] py-2 group-data-[mayhem=true]/draft:h-[calc(100cqw*560/308)] group-data-[mayhem=true]/draft:flex-auto group-data-[mayhem=true]/draft:border-0 group-data-[mayhem=true]/draft:py-0"
                   onWheel={(event) => {
                     if (Math.abs(event.deltaY) > 4 || Math.abs(event.deltaX) > 4) {
                       stepSkin(event.deltaY > 0 || event.deltaX > 0 ? 1 : -1);
@@ -422,7 +422,7 @@ export function CnOverlayWindow() {
               )}
 
               {/* Horizontal skin strip at the bottom (client-style quick jump) */}
-              <div className="shrink-0 overflow-x-auto bg-[#0a1428] pt-1 pb-2">
+              <div className="shrink-0 overflow-x-auto bg-[#0a1428] pt-1 pb-2 group-data-[mayhem=true]/draft:pb-1">
                 <ul className="flex gap-1.5">
                   {cards.map((card) => {
                     const isSelected =
@@ -462,16 +462,13 @@ export function CnOverlayWindow() {
             </div>
           )}
           {hero && isMayhemQueue(draft?.queueId) && (
-            <div
-              ref={setOpeningHost}
-              className="shrink-0 bg-surface-900 pb-2 empty:hidden min-[550px]:pt-1"
-            />
+            <div ref={setBuildHost} className="shrink-0 bg-surface-900 pb-2 empty:hidden" />
           )}
         </div>
         {isMayhemQueue(draft?.queueId) ? (
           <CnMayhemGuide
             key={championId}
-            openingHost={openingHost}
+            buildHost={buildHost}
             own={hero}
             heroes={heroes.data?.heroes ?? []}
           />

@@ -15,11 +15,11 @@ import { CnMayhemAugments } from "./CnMayhemAugments";
 export function CnMayhemGuide({
   own,
   heroes,
-  openingHost,
+  buildHost,
 }: {
   own: CnHero | null;
   heroes: CnHero[];
-  openingHost: HTMLDivElement | null;
+  buildHost: HTMLDivElement | null;
 }) {
   const [browse, setBrowse] = useState(false);
   const [choice, setChoice] = useState("");
@@ -49,16 +49,30 @@ export function CnMayhemGuide({
   const term = search.trim().toLowerCase();
   const matches = roster.filter((c) => c.label.includes(term) || c.key.includes(term));
 
-  const boots = build.data?.boots ?? [];
-  const footwear = boots.length > 0 && (
-    <section className="flex items-center gap-2 rounded bg-surface-800 px-2 py-1 text-xs text-surface-100">
-      <h3 className="font-semibold">{m.cn_draft_boots_label()}</h3>
-      {own && choice && heroId !== own.id && (
-        <span className="text-fine text-surface-300">{current?.name ?? slug}</span>
-      )}
-      {boots.map((item, i) => (
-        <GuideImage key={i} entry={item} className="size-5 rounded-sm" />
-      ))}
+  const paths = build.data?.builds ?? [];
+  const items = paths.length > 0 && (
+    <section className="rounded-md bg-surface-800 px-2 py-1 text-xs text-surface-100">
+      <header className="flex items-baseline gap-2">
+        <h3 className="font-semibold">{m.cn_draft_build_title()}</h3>
+        {own && choice && heroId !== own.id && (
+          <span className="text-fine text-surface-300">{current?.name ?? slug}</span>
+        )}
+      </header>
+      <ul className="divide-y divide-surface-veil">
+        {paths.map((row, i) => (
+          <li key={i} className="flex items-center py-0.5">
+            {row.map((item, j) => (
+              <span key={j} className="flex min-w-0 flex-1 items-center gap-1">
+                {j > 0 && <CaretRightIcon className="size-3 shrink-0 text-surface-400" />}
+                <GuideImage entry={item} className="size-5 shrink-0 rounded-sm" />
+                <span className="truncate text-fine text-surface-300" title={item.name}>
+                  {item.name}
+                </span>
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 
@@ -176,27 +190,7 @@ export function CnMayhemGuide({
               </div>
             )}
             <CnMayhemAugments key={slug} slug={slug} heroId={heroId} />
-            {footwear && (openingHost ? createPortal(footwear, openingHost) : footwear)}
-            {build.data && build.data.builds.length > 0 && (
-              <section className="mt-auto rounded-md bg-surface-800 px-2 py-1">
-                <h3 className="font-semibold">{m.cn_draft_build_title()}</h3>
-                <ul className="divide-y divide-surface-veil">
-                  {build.data.builds.map((row, i) => (
-                    <li key={i} className="flex items-center py-0.5">
-                      {row.map((item, j) => (
-                        <span key={j} className="flex min-w-0 flex-1 items-center gap-1">
-                          {j > 0 && <CaretRightIcon className="size-3 shrink-0 text-surface-400" />}
-                          <GuideImage entry={item} className="size-5 shrink-0 rounded-sm" />
-                          <span className="truncate text-fine text-surface-300" title={item.name}>
-                            {item.name}
-                          </span>
-                        </span>
-                      ))}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {items && (buildHost ? createPortal(items, buildHost) : items)}
           </>
         )}
       </div>

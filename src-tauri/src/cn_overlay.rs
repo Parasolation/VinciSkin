@@ -16,6 +16,8 @@ const OVERLAY_WIDTH: f64 = 760.0;
 const OVERLAY_HEIGHT: f64 = 936.0;
 const EXTRA_HEIGHT_LOGICAL: f64 = 176.0;
 const DOCK_GAP_LOGICAL: f64 = 8.0;
+const MAYHEM_HEIGHT_REDUCTION: f64 = 48.0;
+const MAYHEM_QUEUES: &[u32] = &include!("../mayhem-queues.json");
 
 #[derive(Default)]
 pub struct CnOverlayState {
@@ -26,13 +28,14 @@ pub struct CnOverlayState {
 struct OverlayTracker {
     visible: bool,
     dismissed: bool,
+    mayhem: bool,
     last_client_rect: Option<(i32, i32, i32, i32)>,
     last_side: Option<CnOverlaySide>,
     last_align: Option<CnOverlayAlign>,
 }
 
 /// Synchronize the overlay visibility and position with the draft.
-pub fn sync(app_handle: &AppHandle, in_select: bool) {
+pub fn sync(app_handle: &AppHandle, in_select: bool, queue_id: Option<u32>) {
     let (side, align) = {
         let settings = app_handle.state::<SettingsState>();
         let guard = settings.0.lock();
@@ -41,6 +44,10 @@ pub fn sync(app_handle: &AppHandle, in_select: bool) {
 
     let overlay_state = app_handle.state::<CnOverlayState>();
     let mut tracker = overlay_state.inner.lock();
+
+    let mayhem = queue_id.is_some_and(|id| MAYHEM_QUEUES.contains(&id));
+    let mode_changed = tracker.mayhem != mayhem;
+    tracker.mayhem = mayhem;
 
     if !in_select {
         tracker.dismissed = false;
@@ -61,6 +68,7 @@ pub fn sync(app_handle: &AppHandle, in_select: bool) {
     let needs_show = !tracker.visible;
     let client_rect = find_league_client_rect();
     let needs_reposition = needs_show
+        || mode_changed
         || tracker.last_side != Some(side)
         || tracker.last_align != Some(align)
         || (client_rect.is_some() && client_rect != tracker.last_client_rect);
@@ -75,13 +83,13 @@ pub fn sync(app_handle: &AppHandle, in_select: bool) {
 
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        let Some(window) = ensure_window(&handle) else {
+        let Some(window) = ensure_window(&handle, mayhem) else {
             return;
         };
 
         if needs_reposition {
             if let Some(rect) = client_rect {
-                dock_beside_rect(&window, rect, side, align);
+                dock_beside_rect(&window, rect, side, align, mayhem);
             }
         }
 
@@ -116,6 +124,7 @@ pub fn reveal(app_handle: &AppHandle) {
     let overlay_state = app_handle.state::<CnOverlayState>();
     let mut tracker = overlay_state.inner.lock();
     tracker.dismissed = false;
+    let mayhem = tracker.mayhem;
     let client_rect = find_league_client_rect();
     tracker.visible = true;
     tracker.last_side = Some(side);
@@ -127,29 +136,30 @@ pub fn reveal(app_handle: &AppHandle) {
 
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        let Some(window) = ensure_window(&handle) else {
+        let Some(window) = ensure_window(&handle, mayhem) else {
             return;
         };
         if let Some(rect) = client_rect {
-            dock_beside_rect(&window, rect, side, align);
+            dock_beside_rect(&window, rect, side, align, mayhem);
         }
         let _ = window.show();
         let _ = window.set_focus();
     });
 }
 
-fn ensure_window(app_handle: &AppHandle) -> Option<WebviewWindow> {
+fn ensure_window(app_handle: &AppHandle, mayhem: bool) -> Option<WebviewWindow> {
     if let Some(existing) = app_handle.get_webview_window(OVERLAY_LABEL) {
         return Some(existing);
     }
 
+    let height = overlay_height(OVERLAY_HEIGHT, mayhem);
     let window = WebviewWindowBuilder::new(
         app_handle,
         OVERLAY_LABEL,
         WebviewUrl::App("cn-overlay".into()),
     )
     .title("VinciSkin")
-    .inner_size(OVERLAY_WIDTH, OVERLAY_HEIGHT)
+    .inner_size(OVERLAY_WIDTH, height)
     .decorations(false)
     .always_on_top(true)
     .skip_taskbar(true)
@@ -171,11 +181,20 @@ fn ensure_window(app_handle: &AppHandle) -> Option<WebviewWindow> {
     Some(window)
 }
 
+fn overlay_height(regular: f64, mayhem: bool) -> f64 {
+    if mayhem {
+        regular - MAYHEM_HEIGHT_REDUCTION
+    } else {
+        regular
+    }
+}
+
 fn dock_beside_rect(
     window: &WebviewWindow,
     rect: (i32, i32, i32, i32),
     side: CnOverlaySide,
     align: CnOverlayAlign,
+    mayhem: bool,
 ) {
     let (left, top, right, bottom) = rect;
     let center_x = (left + right) / 2;
@@ -223,7 +242,8 @@ fn dock_beside_rect(
         None => (0, 0, i32::MAX / 2, i32::MAX / 2),
     };
 
-    let height = (bottom - top + (EXTRA_HEIGHT_LOGICAL * scale).round() as i32)
+    let extra = overlay_height(EXTRA_HEIGHT_LOGICAL, mayhem);
+    let height = (bottom - top + (extra * scale).round() as i32)
         .min(mon_bottom - mon_top)
         .max(1);
     let right_x = right + gap;

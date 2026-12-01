@@ -220,7 +220,11 @@ fn tick(
         s.queue_id = draft.and_then(|pick| pick.queue_id);
         s.enemies = draft.map(|pick| pick.enemies).unwrap_or_default();
     });
-    crate::cn_overlay::sync(app_handle, draft.is_some());
+    crate::cn_overlay::sync(
+        app_handle,
+        draft.is_some(),
+        draft.and_then(|pick| pick.queue_id),
+    );
 
     let Some(selection) = selection else {
         // No client is up, so the last pick is out of date for the next session.
