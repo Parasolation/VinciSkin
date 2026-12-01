@@ -1,6 +1,6 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components";
@@ -50,29 +50,42 @@ export function CnMayhemGuide({
   const matches = roster.filter((c) => c.label.includes(term) || c.key.includes(term));
 
   const paths = build.data?.builds ?? [];
-  const items = paths.length > 0 && (
+  const stages = Math.max(0, ...paths.map((row) => row.length));
+  const items = stages > 0 && (
     <section className="rounded-md bg-surface-800 px-2 py-1 text-xs text-surface-100">
-      <header className="flex items-baseline gap-2">
-        <h3 className="font-semibold">{m.cn_draft_build_title()}</h3>
-        {own && choice && heroId !== own.id && (
-          <span className="text-fine text-surface-300">{current?.name ?? slug}</span>
-        )}
-      </header>
-      <ul className="divide-y divide-surface-veil">
-        {paths.map((row, i) => (
-          <li key={i} className="flex items-center py-0.5">
-            {row.map((item, j) => (
-              <span key={j} className="flex min-w-0 flex-1 items-center gap-1">
-                {j > 0 && <CaretRightIcon className="size-3 shrink-0 text-surface-400" />}
-                <GuideImage entry={item} className="size-5 shrink-0 rounded-sm" />
-                <span className="truncate text-fine text-surface-300" title={item.name}>
-                  {item.name}
-                </span>
-              </span>
-            ))}
-          </li>
-        ))}
-      </ul>
+      <div className="mx-auto w-fit max-w-full">
+        <header className="flex items-baseline gap-2">
+          <h3 className="font-semibold">{m.cn_draft_build_title()}</h3>
+          {own && choice && heroId !== own.id && (
+            <span className="text-fine text-surface-300">{current?.name ?? slug}</span>
+          )}
+        </header>
+        <ul
+          className="grid gap-x-1"
+          style={{
+            gridTemplateColumns: Array(stages).fill("minmax(0,max-content)").join(" 0.5rem "),
+          }}
+        >
+          {paths.map((row, i) => (
+            <li
+              key={i}
+              className="col-span-full grid grid-cols-subgrid items-center border-b border-surface-veil py-0.5 last:border-b-0"
+            >
+              {row.map((item, j) => (
+                <Fragment key={j}>
+                  {j > 0 && <CaretRightIcon aria-hidden className="w-full text-surface-400" />}
+                  <span className="flex min-w-0 items-center gap-1">
+                    <GuideImage entry={item} className="size-5 shrink-0 rounded-sm" />
+                    <span className="truncate text-fine text-surface-300" title={item.name}>
+                      {item.name}
+                    </span>
+                  </span>
+                </Fragment>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 
