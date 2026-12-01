@@ -9,14 +9,15 @@ export function isMayhemQueue(id?: number | null) {
   return id != null && queues.has(id);
 }
 
-export function mayhemUrl(slug?: string) {
+export function mayhemUrl(slug?: string, section: "build" | "augments" = "build") {
   return (
     "https://op.gg/zh-cn/lol/modes/aram-mayhem" +
-    (slug ? "/" + encodeURIComponent(slug) + "/build" : "")
+    (slug ? "/" + encodeURIComponent(slug) + "/" + section : "")
   );
 }
 
 const champion = z.object({
+  champion_id: z.number().int().positive().optional(),
   key: z.string().regex(/^[a-z0-9]+$/),
   name: z.string(),
   image_url: z.string(),
@@ -39,7 +40,7 @@ export function parseMayhemRanks(html: string) {
           const src = image_url.startsWith("https://opgg-static.akamaized.net/meta/images/lol/")
             ? image_url
             : null;
-          return [{ name, key, rank, tier, src }];
+          return [{ id: entry.data.champion_id, name, key, rank, tier, src }];
         });
         if (ranks.length) return ranks.sort((a, b) => a.rank - b.rank);
       }
@@ -47,6 +48,14 @@ export function parseMayhemRanks(html: string) {
     }
   }
   throw new Error("Missing Mayhem champion tiers");
+}
+
+export function mayhemAugmentIcons(html: string, slug: string) {
+  const page = readPage(html, mayhemUrl(slug, "augments"));
+  return Array.from(
+    page.querySelectorAll<HTMLImageElement>('li img[alt][src*="/aram-augment/"]'),
+    guideIcon,
+  ).filter((a) => a.name && a.src);
 }
 
 export function parseMayhemBuild(html: string, slug: string) {

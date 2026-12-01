@@ -767,7 +767,10 @@ export const api = {
     stopAutoSwap: () => invokeResult<null>("stop_cn_auto_swap"),
     draftPage: (slug: string, lane: string, counters = false, opponent?: string) =>
       invokeResult<string>("get_opgg_draft_page", { slug, lane, counters, opponent }),
-    mayhemPage: (slug?: string) => invokeResult<string>("get_opgg_mayhem_page", { slug }),
+    mayhemPage: (slug?: string, augments = false) =>
+      invokeResult<string>("get_opgg_mayhem_page", { slug, augments }),
+    mayhemTable: (table: string, patch?: string, seq?: number) =>
+      invokeResult<string>("get_cn_mayhem_table", { table, patch, seq }),
     autoStatus: () => invokeResult<CnAutoStatus>("get_cn_auto_status"),
     getSwapAllChampions: () => invokeResult<boolean>("get_cn_swap_all_champions"),
     setSwapAllChampions: (enabled: boolean) =>

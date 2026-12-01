@@ -2,7 +2,7 @@
   "name": "vinciskin-ui",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "version": "1.23.11",
+  "version": "1.23.12",
   "type": "module",
   "scripts": {
     "dev": "vite",

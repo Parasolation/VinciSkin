@@ -50,16 +50,40 @@ pub async fn get_opgg_draft_page(
 
 /// Public ARAM Mayhem tier list or champion build.
 #[tauri::command]
-pub async fn get_opgg_mayhem_page(slug: Option<String>) -> IpcResult<String> {
+pub async fn get_opgg_mayhem_page(slug: Option<String>, augments: Option<bool>) -> IpcResult<String> {
     off_thread(move || {
         let mut url = String::from("https://op.gg/zh-cn/lol/modes/aram-mayhem");
         if let Some(slug) = slug {
             if !valid_slug(&slug) {
                 return Err(AppError::ValidationFailed("invalid champion".into()));
             }
-            url.push_str(&format!("/{slug}/build"));
+            let section = if augments.unwrap_or(false) { "augments" } else { "build" };
+            url.push_str(&format!("/{slug}/{section}"));
         }
         fetch_page(url)
+    })
+    .await
+}
+
+/// Fetch one table from the public AramHex national regular-rules snapshot.
+#[tauri::command]
+pub async fn get_cn_mayhem_table(table: String, patch: Option<String>, seq: Option<u32>) -> IpcResult<String> {
+    off_thread(move || {
+        let (revision, path) = if table == "latest" {
+            (String::from("main"), String::from("latest.json"))
+        } else {
+            let patch = patch.unwrap_or_default();
+            let valid_patch = patch.split_once('.').is_some_and(|(major, minor)| {
+                [major, minor].iter().all(|s| !s.is_empty() && s.len() <= 3 && s.bytes().all(|c| c.is_ascii_digit()))
+            });
+            if !valid_patch || !matches!(table.as_str(), "heroes" | "augments" | "hero_augments") {
+                return Err(AppError::ValidationFailed("invalid AramHex table".into()));
+            }
+            let seq = seq.filter(|n| *n > 0).ok_or_else(|| AppError::ValidationFailed("invalid AramHex revision".into()))?;
+            (format!("data-v{seq}"), format!("patches/{patch}/normal/{table}.json"))
+        };
+        let mirror = format!("https://cdn.jsdelivr.net/gh/czgreat/aramhex-data@{revision}/{path}");
+        fetch_page(mirror).or_else(|_| fetch_page(format!("https://raw.githubusercontent.com/czgreat/aramhex-data/{revision}/{path}")))
     })
     .await
 }

@@ -467,7 +467,7 @@ export function CnOverlayWindow() {
           )}
         </div>
         {isMayhemQueue(draft?.queueId) ? (
-          <CnMayhemGuide key={championId} own={hero} />
+          <CnMayhemGuide key={championId} own={hero} heroes={heroes.data?.heroes ?? []} />
         ) : (
           <CnDraftGuide
             hasSkinColumn
