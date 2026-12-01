@@ -63,7 +63,7 @@ export function CnDraftMatchup({
   const stat = counters.data?.rows[slug];
   const guide = matchup.data;
   return (
-    <div className="@container space-y-2">
+    <div className="@container flex grow flex-col gap-2 [&>*]:shrink-0">
       <section className="overflow-hidden rounded-md border border-surface-veil bg-surface-800">
         <div className="flex items-center justify-between gap-2 bg-surface-700 px-3 py-1.5 text-fine text-surface-300">
           <span>

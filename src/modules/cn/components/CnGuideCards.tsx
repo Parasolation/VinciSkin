@@ -131,7 +131,7 @@ export function RuneCard({ guide }: { guide: Guide }) {
   const index = choice?.guide === guide ? choice.index : 0;
   const page = guide.runePages[index] ?? guide.runePages[0];
   return (
-    <section className="@container overflow-hidden rounded-md bg-surface-800">
+    <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
       {guide.runePages.length > 1 && (
         <div
           role="group"
@@ -174,7 +174,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
   const inspect = (option: Rune) => setInspection({ guide, rune: option });
 
   return (
-    <section className="@container overflow-hidden rounded-md bg-surface-800">
+    <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-veil px-3 py-2.5">
         <div className="flex items-center gap-2">
           {guide.keystone && (
@@ -222,7 +222,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
               />
             )}
           </div>
-          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-3 py-2">
+          <div className="mt-auto flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-3 py-2">
             {rune && (
               <>
                 <div className="flex items-center gap-2">
@@ -248,78 +248,67 @@ function RunePageContents({ guide }: { guide: RunePage }) {
 
 /** The core purchase order, with starting items and boots available in the breakdown. */
 export function ItemCard({ guide, general = false }: { guide: Guide; general?: boolean }) {
-  const [choice, setChoice] = useState<{ guide: Guide; index: number } | null>(null);
-  const index = choice?.guide === guide ? choice.index : 0;
-  const build = guide.builds[index] ?? guide.core;
+  const builds = guide.builds.slice(0, 3);
   const title = general ? m.cn_draft_general_items() : m.cn_draft_build_title();
   return (
     <section
       aria-label={title}
       className="overflow-hidden rounded-md border border-surface-veil bg-surface-800"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2.5">
-        <h3 className="text-sm font-semibold text-surface-100">{title}</h3>
-        <div className="flex flex-wrap gap-2 text-fine text-surface-400 tabular-nums">
-          {build.games && <span>{m.cn_draft_games_label({ count: build.games })}</span>}
-          {build.pickRate && (
-            <span>
-              {m.cn_draft_pickrate_label()} {build.pickRate}
-            </span>
-          )}
-          {build.winRate && (
-            <span>
-              {m.cn_draft_winrate_label()} <b className="text-surface-200">{build.winRate}</b>
-            </span>
-          )}
-        </div>
-      </header>
-      {guide.builds.length > 1 && (
-        <div
-          role="group"
-          aria-label={m.cn_draft_pickrate_label()}
-          className="flex flex-wrap gap-1 px-3 pt-2"
-        >
-          {guide.builds.map((entry, i) => (
-            <button
-              type="button"
-              key={i}
-              aria-label={m.cn_draft_build_option({ number: i + 1, rate: entry.pickRate ?? "—" })}
-              aria-pressed={i === index}
-              onClick={() => setChoice({ guide, index: i })}
-              className={planButton}
-            >
-              <span className="text-fine">#{i + 1}</span>
-              <b className="tabular-nums">{entry.pickRate ?? "—"}</b>
-            </button>
+      <table aria-label={title} className="w-full table-fixed border-collapse text-left">
+        <thead className="bg-surface-700 text-fine text-surface-300">
+          <tr>
+            <th scope="col" className="px-3 py-1.5 text-sm font-semibold text-surface-100">
+              {title}
+            </th>
+            <th scope="col" className="w-14 text-right font-medium">
+              {m.cn_draft_pickrate_label()}
+            </th>
+            <th scope="col" className="w-[4.25rem] pr-3 text-right font-medium">
+              {m.cn_draft_winrate_label()}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {builds.map((build, row) => (
+            <tr key={row} className="border-t border-surface-veil">
+              <td className="px-2 py-1.5">
+                <ol className="flex flex-wrap items-center gap-y-1">
+                  {build.icons.map((item, i) => (
+                    <li key={i} className="flex items-center">
+                      {i > 0 && (
+                        <CaretRightIcon aria-hidden className="mx-1 size-2.5 text-surface-400" />
+                      )}
+                      <GuideImage
+                        entry={item}
+                        className="size-7 rounded-sm object-contain @[390px]:size-8"
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </td>
+              <td className="text-right align-middle tabular-nums">
+                <strong className="block text-xs text-surface-100">{build.pickRate ?? "—"}</strong>
+                {build.games && (
+                  <span className="block text-fine text-surface-400">
+                    {m.cn_draft_games_label({ count: build.games })}
+                  </span>
+                )}
+              </td>
+              <td className="pr-3 text-right text-xs font-semibold text-accent-400 tabular-nums">
+                {build.winRate ?? "—"}
+              </td>
+            </tr>
           ))}
-        </div>
-      )}
-      {build.icons.length > 0 && (
-        <ol className="flex flex-wrap items-start justify-evenly gap-y-2 px-2 py-2.5">
-          {build.icons.map((item, index) => (
-            <li key={index} className="relative flex min-w-16 flex-1 justify-center">
-              {index > 0 && (
-                <CaretRightIcon
-                  aria-hidden
-                  className="absolute top-3 left-0 size-3 -translate-x-1/2 text-surface-400"
-                />
-              )}
-              <div className="flex min-w-0 flex-col items-center gap-1 px-1">
-                <GuideImage
-                  entry={item}
-                  className="size-9 rounded-md object-contain ring-1 ring-surface-veil"
-                />
-                <span className="text-center text-xs leading-tight text-surface-200">
-                  {item.name}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-      {!build.icons.length && (
-        <p className="px-3 py-2 text-xs text-surface-400">{m.cn_draft_empty_hint()}</p>
-      )}
+          {!builds.length && (
+            <tr>
+              <td colSpan={3} className="px-3 py-2 text-xs text-surface-400">
+                {m.cn_draft_empty_hint()}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
       <details className="border-t border-surface-veil">
         <summary className="cursor-pointer px-3 py-1 text-xs text-surface-300 hover:text-surface-100">
           {m.cn_draft_starter_label()} · {m.cn_draft_boots_label()}

@@ -91,7 +91,7 @@ export function CnDraftGuide({
     <>
       <aside
         data-draft-guide
-        className={`flex min-h-0 min-w-0 flex-col border-s border-surface-veil bg-surface-900 text-row text-surface-200 ${dockOpening ? "col-start-2 row-span-2 row-start-1" : ""}`}
+        className={`flex min-h-0 min-w-0 flex-col bg-surface-900 text-row text-surface-200 ${dockOpening ? "[grid-area:guide]" : ""}`}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-surface-veil p-2">
           <h2 className="text-xs font-semibold text-surface-200">{m.cn_draft_enemies_label()}</h2>
@@ -157,7 +157,7 @@ export function CnDraftGuide({
         </nav>
         <div
           key={tab + lane + (tab === "guide" ? slug : "")}
-          className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2"
+          className={`min-h-0 flex-1 overflow-y-auto p-2 ${tab === "pair" ? "flex flex-col gap-2 [&>*]:shrink-0" : "space-y-2"}`}
         >
           {tab === "guide" && !!subject && (
             <div className="flex flex-wrap items-baseline justify-between gap-1">

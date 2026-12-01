@@ -1,6 +1,7 @@
-import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowsLeftRightIcon, CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocalStorage } from "usehooks-ts";
 
 import { Spinner } from "@/components";
 import { errorSummary, m } from "@/i18n";
@@ -21,6 +22,7 @@ const APPLY_DEBOUNCE_MS = 450;
  * actual overlay write so rapid browsing never queues redundant rebuilds.
  */
 export function CnOverlayWindow() {
+  const [skinOnRight, setSkinOnRight] = useLocalStorage("vinciskin-draft-skin-on-right", true);
   const status = useQuery(cnQueries.overlayStatus());
   const draft = status.data?.running ? status.data : null;
   const championId = draft?.currentChampion ?? null;
@@ -238,6 +240,18 @@ export function CnOverlayWindow() {
           </div>
         </div>
 
+        {hero && (
+          <button
+            type="button"
+            aria-label={m.cn_draft_skin_right()}
+            aria-pressed={skinOnRight}
+            title={m.cn_draft_swap_columns()}
+            onClick={() => setSkinOnRight((right) => !right)}
+            className="hidden size-7 items-center justify-center rounded text-surface-300 hover:bg-surface-700 min-[550px]:inline-flex"
+          >
+            <ArrowsLeftRightIcon className="size-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void api.cn.dismissOverlay()}
@@ -249,13 +263,20 @@ export function CnOverlayWindow() {
       </header>
 
       <main
+        data-skin-side={skinOnRight ? "right" : "left"}
         className={
           hero
-            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:grid-rows-[minmax(0,1fr)_auto]"
+            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_guide'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'guide_setup']"
             : "grid min-h-0 flex-1 grid-rows-1"
         }
       >
-        <div className={hero ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden" : "hidden"}>
+        <div
+          className={
+            hero
+              ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden min-[550px]:[grid-area:skin]"
+              : "hidden"
+          }
+        >
           {skins.isPending || !hero ? (
             <div className="flex flex-1 items-center justify-center gap-2 text-xs text-[#a09b8c]">
               {hero && <Spinner size="sm" />}

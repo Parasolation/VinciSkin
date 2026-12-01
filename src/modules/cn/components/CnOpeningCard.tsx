@@ -83,7 +83,7 @@ export function CnOpeningFooter({
   return (
     <section
       aria-label={m.cn_draft_quick_title()}
-      className="col-start-1 row-start-2 max-h-[32vh] overflow-y-auto border-t border-surface-veil bg-surface-900 p-2 text-surface-200"
+      className="max-h-[32vh] overflow-y-auto border-t border-surface-veil bg-surface-900 p-2 text-surface-200 [grid-area:setup]"
     >
       <header className="mb-2 flex flex-wrap items-center justify-between gap-1 px-1">
         <h3 className="text-sm font-semibold">{m.cn_draft_quick_title()}</h3>

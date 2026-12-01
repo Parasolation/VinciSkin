@@ -165,7 +165,7 @@ it("labels a general build when the opponent page has runes but no core items", 
   expect(screen.getByRole("button", { name: "Comet" })).toBeInTheDocument();
 });
 
-it("switches item and rune recommendations independently, keeping each page's rates and shards", () => {
+it("lists the first three builds and keeps them visible when the rune page changes", () => {
   const asset = (name: string, id: number) => ({
     id,
     name,
@@ -204,6 +204,8 @@ it("switches item and rune recommendations independently, keeping each page's ra
       "<table><caption>Builds Table</caption><tbody>" +
       row("Armor", "40%", "52%") +
       row("Shield", "12%", "48%") +
+      row("Helm", "10%", "55%") +
+      row("Cloak", "5%", "51%") +
       "</tbody></table>",
     "aatrox",
     "top",
@@ -214,16 +216,18 @@ it("switches item and rune recommendations independently, keeping each page's ra
       <RuneCard guide={guide} />
     </>,
   );
-  const second = screen.getByRole("button", { name: /Build 2, pick rate 12%/ });
-  fireEvent.click(second);
-  expect(screen.getByAltText("Shield")).toBeVisible();
-  expect(screen.queryByAltText("Armor")).toBeNull();
-  expect(screen.getByText("48%")).toBeVisible();
+  const table = within(screen.getByRole("table"));
+  expect(table.getAllByRole("row")).toHaveLength(4);
+  expect(table.getByAltText("Armor")).toBeVisible();
+  expect(table.getByAltText("Shield")).toBeVisible();
+  expect(table.getByAltText("Helm")).toBeVisible();
+  expect(table.queryByAltText("Cloak")).toBeNull();
+  expect(within(table.getAllByRole("row")[2]).getByText("48%")).toBeVisible();
   expect(screen.getByRole("heading", { name: "Comet" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /Grasp.*40.00%/ }));
   expect(screen.getByRole("heading", { name: "Grasp" })).toBeVisible();
   expect(screen.getByText("60.00%")).toBeVisible();
   expect(screen.getByAltText("Shard1")).toBeVisible();
   expect(screen.queryByAltText("Shard0")).toBeNull();
-  expect(second).toHaveAttribute("aria-pressed", "true");
+  expect(table.getByAltText("Shield")).toBeVisible();
 });
