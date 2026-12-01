@@ -80,6 +80,8 @@ it("saves a searched champion and compares the pool using one enemy table, inclu
 it("waits for an explicit opponent when several picks are revealed, and clears a removed opponent", async () => {
   const update = setup(heroes[0], [266, 17, 0, 0, 0]);
   expect(await screen.findByText("Select the opposing laner above.")).toBeInTheDocument();
+  const build = await screen.findByRole("region", { name: "General champion build" });
+  expect(within(build).getByAltText("malphite-top")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Teemo" }));
   expect((await screen.findAllByAltText("malphite-teemo")).length).toBeGreaterThan(0);
   update(heroes[0], [0, 0, 0, 0, 0]);
@@ -120,4 +122,45 @@ it("keeps a single local opening setup below the skin picker while the target ch
   expect(screen.getAllByRole("heading", { name: "Levels 1–3" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Champion pool" }));
   expect(within(footer).getByText("malphite-teemo")).toBeInTheDocument();
+});
+
+it("shows only the recommended shard from each slot, including repeated choices", () => {
+  const rows = ["Speed", "Health", "Health"]
+    .map(
+      (name) =>
+        `<div><div><img src="${cdn}/perkShard/1.png" alt="${name}" class="opacity-100"></div><div><img src="${cdn}/perkShard/2.png" alt="Unused"></div></div>`,
+    )
+    .join("");
+  const tree = `<div><div><div><img src="${cdn}/perk/1.png" alt="Main" class="opacity-100"></div><div><img src="${cdn}/perk/2.png" alt="Other"></div></div></div>`;
+  const page = parseDraftGuide(
+    `<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/aatrox/build/top"><button><img src="${cdn}/perkStyle/1.png"></button><div>${tree}${tree}<div>${rows}</div></div>`,
+    "aatrox",
+    "top",
+  );
+  render(<RuneCard guide={page} />);
+  const shards = within(screen.getByRole("group", { name: /shards/i }));
+  expect(
+    shards
+      .getAllByRole("button")
+      .map((button) => within(button).getByRole("img").getAttribute("alt")),
+  ).toEqual(["Speed", "Health", "Health"]);
+  fireEvent.click(shards.getAllByRole("button")[2]);
+  expect(screen.getByText("Health")).toBeVisible();
+});
+
+it("labels a general build when the opponent page has runes but no core items", async () => {
+  const loader = mockInvoke.getMockImplementation()!;
+  mockInvoke.mockImplementation(async (cmd, args) => {
+    if (args.opponent && !args.counters) {
+      return {
+        ok: true,
+        value: `<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/malphite/build/top"><a href="/zh-cn/lol/champions/malphite/build/top?target_champion=aatrox"></a><button><img src="${cdn}/perkStyle/1.png"></button><div><div><div><div><img src="${cdn}/perk/1.png" alt="Comet"></div><div><img src="${cdn}/perk/2.png" alt="Other"></div></div></div></div>`,
+      };
+    }
+    return loader(cmd, args);
+  });
+  setup(heroes[0], [266]);
+  const build = await screen.findByRole("region", { name: "General champion build" });
+  expect(within(build).getByAltText("malphite-top")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Comet" })).toBeInTheDocument();
 });

@@ -10,6 +10,26 @@ import { ChampionFace } from "./CnDraftPool";
 import { ItemCard, RuneCard } from "./CnGuideCards";
 import { CnOpeningCard } from "./CnOpeningCard";
 
+function GeneralItems({ slug, lane }: { slug: string; lane: DraftLane }) {
+  const query = useQuery(cnQueries.draftGuide(slug, lane));
+  if (query.data) return <ItemCard guide={query.data} general />;
+  if (query.isError)
+    return (
+      <div role="status" className="flex flex-wrap items-center gap-2 text-xs">
+        {m.cn_draft_unavailable_hint()}
+        <Button size="xs" onClick={() => void query.refetch()}>
+          {m.cn_draft_retry_action()}
+        </Button>
+        <ExternalLink href={guideUrl(slug, lane)}>{m.cn_draft_source_action()}</ExternalLink>
+      </div>
+    );
+  return (
+    <p role="status" className="text-xs text-surface-400">
+      {m.cn_draft_loading_hint()}
+    </p>
+  );
+}
+
 /** The local champion's filtered OP.GG build against the selected lane opponent. */
 export function CnDraftMatchup({
   own,
@@ -26,12 +46,20 @@ export function CnDraftMatchup({
   const opponent = target?.alias.toLowerCase();
   const matchup = useQuery(cnQueries.draftGuide(opponent ? slug : "", lane, opponent));
   const counters = useQuery(cnQueries.counterTable(slug ? (opponent ?? "") : "", lane));
-  if (!own || !target)
+  if (!own)
     return (
       <p className="rounded-md bg-surface-800 p-3 text-xs text-surface-300">
-        {!own ? m.cn_draft_own_hint() : m.cn_draft_target_hint()}
+        {m.cn_draft_own_hint()}
       </p>
     );
+  if (!target)
+    return (
+      <div className="space-y-2">
+        <p className="text-xs text-surface-400">{m.cn_draft_target_hint()}</p>
+        <GeneralItems slug={slug} lane={lane} />
+      </div>
+    );
+
   const stat = counters.data?.rows[slug];
   const guide = matchup.data;
   return (
@@ -59,7 +87,9 @@ export function CnDraftMatchup({
                   {stat.winRate.toFixed(2)}%
                 </strong>
                 <span className="text-fine text-surface-400">
+                  {m.cn_draft_rate_label({ name: own.name })} ·{" "}
                   {m.cn_draft_games_label({ count: stat.games.toLocaleString() })}
+                  {stat.games < 100 && <> · {m.cn_draft_small()}</>}
                 </span>
               </>
             ) : (
@@ -71,28 +101,30 @@ export function CnDraftMatchup({
             <ChampionFace hero={target} size="size-10" />
           </div>
         </div>
-        <p className="pb-2 text-center text-fine text-surface-400">
-          {stat
-            ? m.cn_draft_rate_label({ name: own.name })
-            : counters.isFetching
-              ? m.cn_draft_loading_hint()
-              : m.cn_draft_missing()}
-          {stat && stat.games < 100 && <> · {m.cn_draft_small()}</>}
-          {counters.isError && (
-            <Button size="xs" compact onClick={() => void counters.refetch()}>
-              {m.cn_draft_retry_action()}
-            </Button>
-          )}
-        </p>
+        {!stat && (
+          <p className="pb-2 text-center text-fine text-surface-400">
+            {counters.isFetching ? m.cn_draft_loading_hint() : m.cn_draft_missing()}
+            {counters.isError && (
+              <Button size="xs" compact onClick={() => void counters.refetch()}>
+                {m.cn_draft_retry_action()}
+              </Button>
+            )}
+          </p>
+        )}
       </section>
       {guide ? (
         <>
+          {guide.core.icons.length > 0 ? (
+            <ItemCard guide={guide} />
+          ) : (
+            <GeneralItems slug={slug} lane={lane} />
+          )}
           {showOpening && <CnOpeningCard guide={guide} />}
           <RuneCard guide={guide} />
-          <ItemCard guide={guide} />
         </>
       ) : matchup.isError ? (
-        <div role="status" className="space-y-2">
+        <div className="space-y-2">
+          <GeneralItems slug={slug} lane={lane} />
           <p>{m.cn_draft_unavailable_hint()}</p>
           <Button size="xs" onClick={() => void matchup.refetch()}>
             {m.cn_draft_retry_action()}

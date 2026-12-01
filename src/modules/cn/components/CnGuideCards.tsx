@@ -1,5 +1,5 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 
 import { m } from "@/i18n";
 
@@ -58,7 +58,7 @@ function RuneRow({
           onMouseEnter={() => onInspect(rune)}
           onFocus={() => onInspect(rune)}
           onClick={() => onInspect(rune)}
-          className={`min-w-0 rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent-400 ${shards ? "w-[clamp(22px,6.5cqw,30px)]" : "w-[clamp(30px,8.5cqw,40px)]"}`}
+          className={`min-w-0 rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent-400 ${shards ? "w-[clamp(20px,5.2cqw,26px)]" : "w-[clamp(30px,8.5cqw,40px)]"}`}
         >
           <GuideImage
             entry={rune}
@@ -131,6 +131,7 @@ export function RuneCard({ guide }: { guide: Guide }) {
     inspection?.guide === guide
       ? inspection.rune
       : guide.primary[0]?.find((option) => option.selected);
+  const shards = guide.shards.flatMap((row) => row.filter((option) => option.selected));
   const inspect = (option: Rune) => setInspection({ guide, rune: option });
 
   return (
@@ -150,6 +151,18 @@ export function RuneCard({ guide }: { guide: Guide }) {
             </p>
           </div>
         </div>
+        {shards.length > 0 && (
+          <div
+            role="group"
+            aria-label={m.cn_draft_shards_label()}
+            className="flex flex-col items-center gap-1"
+          >
+            <RuneRow row={shards} onInspect={inspect} shards />
+            <span className="text-fine leading-none text-surface-400">
+              {m.cn_draft_shards_label()}
+            </span>
+          </div>
+        )}
         <RuneRates pickRate={guide.runePickRate} winRate={guide.runeWinRate} />
       </header>
       {guide.primary.length > 0 && (
@@ -170,20 +183,6 @@ export function RuneCard({ guide }: { guide: Guide }) {
               />
             )}
           </div>
-          {guide.shards.length > 0 && (
-            <div className="border-t border-surface-veil px-3 py-2.5">
-              <h4 className="mb-2 text-xs font-medium text-surface-300">
-                {m.cn_draft_shards_label()}
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {guide.shards.map((row, index) => (
-                  <div key={index} className="min-w-20 flex-1 rounded-md bg-surface-900 p-1.5">
-                    <RuneRow row={row} onInspect={inspect} shards />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-3 py-2">
             {rune && (
               <>
@@ -208,53 +207,90 @@ export function RuneCard({ guide }: { guide: Guide }) {
   );
 }
 
-export function ItemCard({ guide }: { guide: Guide }) {
-  const builds = [
-    [m.cn_draft_starter_label(), guide.starter],
-    [m.cn_draft_boots_label(), guide.boots],
-    [m.cn_draft_core_label(), guide.core],
-  ] as const;
+/** The core purchase order, with starting items and boots available in the breakdown. */
+export function ItemCard({ guide, general = false }: { guide: Guide; general?: boolean }) {
+  const build = guide.core;
+  const title = general ? m.cn_draft_general_items() : m.cn_draft_build_title();
   return (
-    <section className="overflow-hidden rounded-md bg-surface-800">
-      <header className="flex items-center gap-3 bg-surface-700 px-3 py-1.5 text-fine text-surface-300">
-        <h3 className="mr-auto text-xs font-semibold text-surface-100">
-          {m.cn_draft_build_title()}
-        </h3>
-        <span className="w-12 text-right">{m.cn_draft_pickrate_label()}</span>
-        <span className="w-12 text-right">{m.cn_draft_winrate_label()}</span>
-      </header>
-      {builds.map(([label, build]) => (
-        <div
-          key={label}
-          className="flex items-center gap-3 border-t border-surface-veil px-3 py-1.5"
-        >
-          <span className="shrink-0 text-xs text-surface-300">{label}</span>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
-            {build.icons.map((item, i) => (
-              <Fragment key={i}>
-                {i > 0 && build === guide.core && (
-                  <CaretRightIcon aria-hidden className="size-3 text-surface-400" />
-                )}
-                <span className="relative">
-                  <GuideImage entry={item} className="size-8 rounded-sm object-cover" />
-                  {item.count > 1 && (
-                    <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none text-surface-50">
-                      ×{item.count}
-                    </b>
-                  )}
-                </span>
-              </Fragment>
-            ))}
-            {!build.icons.length && <span className="text-fine">{m.cn_draft_empty_hint()}</span>}
-          </div>
-          <span className="w-12 text-right text-xs font-medium tabular-nums">
-            {build.pickRate ?? "—"}
-          </span>
-          <span className="w-12 text-right text-xs font-semibold text-accent-400 tabular-nums">
-            {build.winRate ?? "—"}
-          </span>
+    <section
+      aria-label={title}
+      className="overflow-hidden rounded-md border border-surface-veil bg-surface-800"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2.5">
+        <h3 className="text-sm font-semibold text-surface-100">{title}</h3>
+        <div className="flex flex-wrap gap-2 text-fine text-surface-400 tabular-nums">
+          {build.pickRate && (
+            <span>
+              {m.cn_draft_pickrate_label()} {build.pickRate}
+            </span>
+          )}
+          {build.winRate && (
+            <span>
+              {m.cn_draft_winrate_label()} <b className="text-surface-200">{build.winRate}</b>
+            </span>
+          )}
         </div>
-      ))}
+      </header>
+      {build.icons.length > 0 && (
+        <ol className="flex flex-wrap items-start justify-evenly gap-y-2 px-2 py-2.5">
+          {build.icons.map((item, index) => (
+            <li key={index} className="relative flex min-w-16 flex-1 justify-center">
+              {index > 0 && (
+                <CaretRightIcon
+                  aria-hidden
+                  className="absolute top-3 left-0 size-3 -translate-x-1/2 text-surface-400"
+                />
+              )}
+              <div className="flex min-w-0 flex-col items-center gap-1 px-1">
+                <GuideImage
+                  entry={item}
+                  className="size-9 rounded-md object-contain ring-1 ring-surface-veil"
+                />
+                <span className="text-center text-xs leading-tight text-surface-200">
+                  {item.name}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {!build.icons.length && (
+        <p className="px-3 py-2 text-xs text-surface-400">{m.cn_draft_empty_hint()}</p>
+      )}
+      <details className="border-t border-surface-veil">
+        <summary className="cursor-pointer px-3 py-1 text-xs text-surface-300 hover:text-surface-100">
+          {m.cn_draft_starter_label()} · {m.cn_draft_boots_label()}
+        </summary>
+        {(
+          [
+            [m.cn_draft_starter_label(), guide.starter],
+            [m.cn_draft_boots_label(), guide.boots],
+          ] as const
+        ).map(([label, group]) => (
+          <div key={label} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
+            <span className="text-xs text-surface-400">{label}</span>
+            {group.icons.map((item, i) => (
+              <span key={i} className="relative">
+                <GuideImage entry={item} className="size-7 rounded-sm" />
+                {item.count > 1 && (
+                  <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none">
+                    ×{item.count}
+                  </b>
+                )}
+              </span>
+            ))}
+            {!group.icons.length && <span className="text-fine">{m.cn_draft_empty_hint()}</span>}
+            <span className="ml-auto text-fine text-surface-400">
+              {group.pickRate && m.cn_draft_pick_label({ rate: group.pickRate })}
+            </span>
+            {group.winRate && (
+              <span className="text-fine text-surface-300">
+                {m.cn_draft_winrate_label()} {group.winRate}
+              </span>
+            )}
+          </div>
+        ))}
+      </details>
     </section>
   );
 }
@@ -311,9 +347,9 @@ export function CnGuideCards({
   const matchups = <Matchups guide={guide} name={name} />;
   return (
     <div className="@container space-y-2">
+      <ItemCard guide={guide} />
       {opponent && matchups}
       <RuneCard guide={guide} />
-      <ItemCard guide={guide} />
       {!opponent && matchups}
     </div>
   );
