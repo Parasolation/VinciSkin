@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: data: http://asset.localhost vinciskin-asset: http://vinciskin-asset.localhost https://game.gtimg.cn https://opgg-static.akamaized.net; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost vinciskin-asset: http://vinciskin-asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: data: http://asset.localhost vinciskin-asset: http://vinciskin-asset.localhost https://game.gtimg.cn https://opgg-static.akamaized.net https://alunhex.com/assets/v3/aug/; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost vinciskin-asset: http://vinciskin-asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
       "dangerousDisableAssetCspModification": ["style-src"],
       "assetProtocol": {
         "enable": true,

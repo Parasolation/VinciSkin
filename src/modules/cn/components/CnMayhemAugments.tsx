@@ -2,18 +2,67 @@ import { DiamondIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Button } from "@/components";
+import atlasEntries from "@/assets/mayhem-augments.json";
+import atlas from "@/assets/mayhem-augments.png";
+import { Button, ExternalLink } from "@/components";
 import { m } from "@/i18n";
 
 import { cnQueries } from "../api/queries";
 import { cnSnapshot, cnAugmentStats, popularAugments, rarities, type Rarity } from "../aramHex";
-import { GuideImage } from "./CnGuideCards";
+import {
+  augmentAssets,
+  referenceUrl,
+  referenceQuery,
+  type Reference,
+  type AugmentRow,
+} from "../mayhemSources";
 
 const tabs = {
   silver: { label: m.cn_mayhem_silver, color: "text-slate-300" },
   gold: { label: m.cn_mayhem_gold, color: "text-amber-300" },
   prismatic: { label: m.cn_mayhem_prismatic, color: "text-fuchsia-300" },
 };
+const side = Math.ceil(Math.sqrt(atlasEntries.length));
+const localIcons = atlasEntries.map((a, index) => ({ ...a, index }));
+const localById = new Map(localIcons.map((a) => [a.id, a]));
+const localByName = new Map(localIcons.map((a) => [a.name, a]));
+
+function AugmentArt({ name, tile, sources }: { name: string; tile?: number; sources: string[] }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  if (tile !== undefined) {
+    return (
+      <span
+        role="img"
+        aria-label={name}
+        className="size-10 shrink-0 rounded bg-surface-950"
+        style={{
+          backgroundImage: `url(${atlas})`,
+          backgroundSize: `${side * 100}% ${side * 100}%`,
+          backgroundPosition: `${((tile % side) / (side - 1)) * 100}% ${(Math.floor(tile / side) / (side - 1)) * 100}%`,
+        }}
+      />
+    );
+  }
+
+  const src = sources.find((url) => !failed.includes(url));
+  return src ? (
+    <img
+      src={src}
+      alt={name}
+      referrerPolicy="no-referrer"
+      className="size-10 shrink-0 rounded bg-surface-950 object-contain"
+      onError={() => setFailed((old) => [...old, src])}
+    />
+  ) : (
+    <span
+      aria-label={name}
+      className="grid size-10 shrink-0 place-items-center rounded bg-surface-950"
+    >
+      {name.slice(0, 1)}
+    </span>
+  );
+}
+
 export function CnMayhemAugments({
   slug,
   heroId,
@@ -24,16 +73,52 @@ export function CnMayhemAugments({
   total?: number;
 }) {
   const [rarity, setRarity] = useState<Rarity>("silver");
+  const [source, setSource] = useState<Reference>("aramhex");
+  const external = useQuery(referenceQuery(source, slug, heroId));
+  const assets = useQuery(augmentAssets);
   const release = useQuery(cnSnapshot);
   const stats = useQuery(cnAugmentStats(release.data, !!heroId));
   const icons = useQuery(cnQueries.mayhemIcons(slug));
   const artwork = new Map(icons.data?.map((a) => [a.name, a]));
-  const rows = stats.data && heroId ? popularAugments(stats.data, heroId, rarity) : [];
+  const byId = new Map(assets.data?.map((a) => [a.id, a]));
+  const byName = new Map(assets.data?.map((a) => [a.name, a]));
+  const rows: AugmentRow[] =
+    source === "aramhex"
+      ? stats.data && heroId
+        ? popularAugments(stats.data, heroId, rarity)
+        : []
+      : (external.data?.rows.filter(
+          (a) =>
+            (a.rarity ??
+              byId.get(a.id ?? "")?.rarity ??
+              localById.get(a.id ?? "")?.rarity ??
+              stats.data?.catalog[a.id ?? ""]?.rarity) === rarity,
+        ) ?? []);
+  const active = source === "aramhex" ? stats : external;
   return (
     <section className="rounded-md bg-surface-800 p-2">
       <div className="mb-1.5 flex items-center justify-between">
         <h3 className="font-semibold">{m.cn_mayhem_augments()}</h3>
-        <span className="text-fine text-surface-400">{m.cn_mayhem_games_held()}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-fine text-surface-400">
+            {source === "aramhex"
+              ? release.data?.snapshot_at.slice(5, 10)
+              : external.data?.date?.slice(5)}
+          </span>
+          <select
+            value={source}
+            aria-label={m.cn_mayhem_data_source()}
+            onChange={(e) => setSource(e.target.value as Reference)}
+            className="rounded border border-surface-veil bg-surface-900 px-1 py-0.5 text-fine"
+          >
+            <option value="aramhex">AramHex</option>
+            <option value="alun">{m.cn_mayhem_alun()}</option>
+            <option value="hexdata">Hexdata</option>
+          </select>
+          <ExternalLink href={referenceUrl(source, slug, heroId)} className="text-fine">
+            {m.cn_mayhem_source_page()}
+          </ExternalLink>
+        </div>
       </div>
       <div role="group" aria-label={m.cn_mayhem_augments()} className="mb-1 grid grid-cols-3 gap-1">
         {rarities.map((kind) => (
@@ -51,43 +136,56 @@ export function CnMayhemAugments({
       </div>
       {rows.length > 0 ? (
         <ul
-          key={rarity}
+          key={source + rarity}
           className="grid max-h-[clamp(160px,28vh,330px)] grid-cols-2 content-start gap-1 overflow-y-auto"
         >
           {rows.map((a) => {
-            const asset = artwork.get(a.name);
-            const share = total ? ((100 * a.games) / total).toFixed(1) + "%" : undefined;
+            const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
+            const tile = localById.get(a.id ?? asset?.id ?? "") ?? localByName.get(a.name);
+            const urls = [asset?.src, a.src, artwork.get(a.name)?.src].filter(
+              (s): s is string => !!s,
+            );
+            const share =
+              total && source === "aramhex"
+                ? ((100 * a.games) / total).toFixed(1) + "%"
+                : undefined;
             return (
               <li
-                key={a.id}
-                title={share ? m.cn_mayhem_held_share({ rate: share }) : undefined}
+                key={a.id ?? a.name}
+                title={[asset?.description, share && m.cn_mayhem_held_share({ rate: share })]
+                  .filter(Boolean)
+                  .join("\n")}
                 className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 p-1.5"
               >
-                {asset ? (
-                  <GuideImage entry={asset} className="size-8 shrink-0 rounded" />
-                ) : (
-                  <DiamondIcon
-                    className={`size-8 shrink-0 p-1.5 ${tabs[rarity].color}`}
-                    weight="duotone"
-                  />
-                )}
+                <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
                 <span className="min-w-0 leading-tight">
                   <strong className="block font-medium">{a.name}</strong>
+                  <strong className="block text-xs text-accent-400 tabular-nums">
+                    {m.cn_draft_winrate_label()}{" "}
+                    {a.winRate.toLocaleString(undefined, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 2,
+                    })}
+                    %
+                  </strong>
                   <small className="text-fine text-surface-400 tabular-nums">
                     {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
+                    {a.lowSample && (
+                      <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
+                    )}
                   </small>
                 </span>
               </li>
             );
           })}
         </ul>
-      ) : stats.isError ? (
-        <Button size="xs" onClick={() => void stats.refetch()}>
+      ) : active.isError ? (
+        <Button size="xs" onClick={() => void active.refetch()}>
           {m.cn_draft_retry_action()}
         </Button>
       ) : (
         <p className="p-1 text-fine text-surface-400">
-          {release.isLoading || stats.isLoading
+          {active.isLoading || (source === "aramhex" && release.isLoading)
             ? m.cn_mayhem_cn_loading()
             : m.cn_draft_empty_hint()}
         </p>

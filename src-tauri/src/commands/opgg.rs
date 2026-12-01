@@ -88,6 +88,25 @@ pub async fn get_cn_mayhem_table(table: String, patch: Option<String>, seq: Opti
     .await
 }
 
+/// Read the public Tencent augment catalog or one champion page from a Mayhem stats site.
+#[tauri::command]
+pub async fn get_mayhem_reference(source: String, slug: Option<String>, hero_id: Option<u32>) -> IpcResult<String> {
+    off_thread(move || {
+        let slug = slug.as_deref().unwrap_or_default();
+        let url = match source.as_str() {
+            "icons" => String::from("https://game.gtimg.cn/images/lol/act/img/js/kiwi/kiwi_augments.json"),
+            "alun" if valid_slug(slug) => format!("https://alunhex.com/heroes/{slug}/"),
+            "hexdata" if valid_slug(slug) => {
+                let id = hero_id.filter(|id| *id > 0).ok_or_else(|| AppError::ValidationFailed("missing champion ID".into()))?;
+                format!("https://hexdata.com.cn/hero/{id}-{slug}")
+            }
+            _ => return Err(AppError::ValidationFailed("invalid Mayhem source or champion".into())),
+        };
+        fetch_page(url)
+    })
+    .await
+}
+
 fn fetch_page(url: String) -> crate::error::AppResult<String> {
     let client = reqwest::blocking::Client::builder()
         .user_agent(concat!("VinciSkin/", env!("CARGO_PKG_VERSION")))

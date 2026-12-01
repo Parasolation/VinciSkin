@@ -21,7 +21,14 @@ const hero = z.object({
 const catalog = z.record(z.string(), z.object({ name: z.string(), rarity: z.enum(rarities) }));
 const samples = z.record(
   z.string(),
-  z.record(z.string(), z.object({ games: z.number().int().nonnegative() })),
+  z.record(
+    z.string(),
+    z.object({
+      games: z.number().int().nonnegative(),
+      win_rate: z.number().min(0).max(1),
+      low_sample: z.boolean().optional(),
+    }),
+  ),
 );
 
 const cache = { staleTime: 60 * 60 * 1000, retry: false } as const;
@@ -71,7 +78,15 @@ export function popularAugments(
     .flatMap(([id, entry]) => {
       const augment = data.catalog[id];
       return augment?.rarity === rarity && entry.games > 0
-        ? [{ id, name: augment.name, games: entry.games }]
+        ? [
+            {
+              id,
+              name: augment.name,
+              games: entry.games,
+              winRate: entry.win_rate * 100,
+              lowSample: entry.low_sample,
+            },
+          ]
         : [];
     })
     .sort((a, b) => b.games - a.games);
