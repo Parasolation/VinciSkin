@@ -265,10 +265,11 @@ export function CnOverlayWindow() {
       </header>
 
       <main
+        data-mayhem={isMayhemQueue(draft?.queueId)}
         data-skin-side={skinOnRight ? "right" : "left"}
         className={
           hero
-            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,0.84fr)_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_setup'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,0.84fr)] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'setup_setup']"
+            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] [--skin-track:0.84fr] data-[mayhem=true]:[--skin-track:0.90fr] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,var(--skin-track))_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_setup'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,var(--skin-track))] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'setup_setup']"
             : "grid min-h-0 flex-1 grid-rows-1"
         }
       >
@@ -458,7 +459,10 @@ export function CnOverlayWindow() {
             </div>
           )}
           {hero && isMayhemQueue(draft?.queueId) && (
-            <div ref={setOpeningHost} className="shrink-0" />
+            <div
+              ref={setOpeningHost}
+              className="shrink-0 bg-[#0a1428] empty:hidden min-[550px]:pt-2"
+            />
           )}
         </div>
         {isMayhemQueue(draft?.queueId) ? (

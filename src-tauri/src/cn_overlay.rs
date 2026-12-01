@@ -13,8 +13,8 @@ use crate::state::{CnOverlayAlign, CnOverlaySide, SettingsState};
 
 const OVERLAY_LABEL: &str = "cn-overlay";
 const OVERLAY_WIDTH: f64 = 760.0;
-const OVERLAY_HEIGHT: f64 = 888.0;
-const EXTRA_HEIGHT_LOGICAL: f64 = 128.0;
+const OVERLAY_HEIGHT: f64 = 936.0;
+const EXTRA_HEIGHT_LOGICAL: f64 = 176.0;
 const DOCK_GAP_LOGICAL: f64 = 8.0;
 
 #[derive(Default)]

@@ -74,6 +74,11 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
   const [rarity, setRarity] = useState<Rarity>("silver");
   const [source, setSource] = useState<Reference>("hexdata");
   const external = useQuery(referenceQuery(source, slug, heroId));
+  const more = useQuery({
+    ...referenceQuery("alun", slug, heroId),
+    enabled: source === "hexdata" && !!slug,
+  });
+  const [search, setSearch] = useState("");
   const assets = useQuery(augmentAssets);
   const release = useQuery({ ...cnSnapshot, enabled: source === "aramhex" });
   const national = useQuery({
@@ -98,12 +103,35 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
               localById.get(a.id ?? "")?.rarity ??
               stats.data?.catalog[a.id ?? ""]?.rarity) === rarity,
         ) ?? []);
+  const nameKey = (a: AugmentRow) => a.name.normalize("NFKC").replace(/\s/g, "").toLowerCase();
+  const seen = new Set(rows.map(nameKey));
+  const extra =
+    source === "hexdata"
+      ? (more.data?.rows.filter((a) => a.rarity === rarity && !seen.has(nameKey(a))) ?? [])
+      : [];
+  const term = search.trim().toLowerCase();
+  const groups = [
+    { source, rows },
+    { source: "alun" as const, rows: extra },
+  ].map((group) => ({
+    ...group,
+    rows: group.rows.filter((a) => a.name.toLowerCase().includes(term)),
+  }));
+  const hasRows = groups.some((group) => group.rows.length > 0);
   const active = source === "aramhex" ? stats : external;
   return (
-    <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow">
-      <div className="mb-1.5 flex items-center justify-between">
+    <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow min-[550px]:has-[li:nth-child(3)]:min-h-[260px] min-[550px]:has-[li:nth-child(3)]:basis-0">
+      <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
         <h3 className="font-semibold">{m.cn_mayhem_augments()}</h3>
-        <div className="flex items-center gap-1.5">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label={m.cn_mayhem_search()}
+          placeholder={m.cn_mayhem_search()}
+          className="w-20 min-w-0 rounded border border-surface-veil bg-surface-900 px-1.5 py-0.5 text-fine"
+        />
+        <div className="ml-auto flex items-center gap-1.5">
           <span className="text-fine text-surface-400">
             {source === "aramhex"
               ? release.data?.snapshot_at.slice(5, 10)
@@ -138,75 +166,94 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
           </button>
         ))}
       </div>
-      {rows.length > 0 ? (
-        <ul
-          key={source + rarity}
-          className="flex max-h-[clamp(230px,59vh,720px)] flex-1 flex-col gap-1.5 overflow-y-auto"
+      {hasRows ? (
+        <div
+          key={source + rarity + term}
+          className="max-h-[clamp(240px,54vh,680px)] min-h-[180px] flex-1 space-y-1 overflow-y-auto min-[550px]:max-h-none"
         >
-          {rows.map((a) => {
-            const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
-            const tile = localById.get(a.id ?? asset?.id ?? "") ?? localByName.get(a.name);
-            const description = artwork.get(a.name)?.description ?? asset?.description;
-            const urls = [asset?.src, a.src, artwork.get(a.name)?.src].filter(
-              (s): s is string => !!s,
-            );
-            return (
-              <li
-                key={a.id ?? a.name}
-                title={[
-                  description,
-                  source === "aramhex" &&
-                    total &&
-                    m.cn_mayhem_held_share({ rate: ((100 * a.games) / total).toFixed(1) + "%" }),
-                ]
-                  .filter(Boolean)
-                  .join("\n")}
-                className="flex min-w-0 shrink-0 grow flex-col justify-center gap-1.5 rounded bg-surface-900 px-2.5 py-2.5"
-              >
-                <div className="flex items-center gap-2">
-                  <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
-                  <div className="min-w-0 flex-1">
-                    <strong className="block text-sm font-semibold">{a.name}</strong>
-                    {a.hexScore !== undefined && (
-                      <span className="text-fine text-surface-400">HexScore {a.hexScore}</span>
-                    )}
-                  </div>
-                  <span className="shrink-0 text-right leading-tight">
-                    <strong className="block text-xs text-accent-400 tabular-nums">
-                      {m.cn_draft_winrate_label()}{" "}
-                      {a.winRate.toLocaleString(undefined, {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 2,
-                      })}
-                      %
-                    </strong>
-                    <small className="text-fine text-surface-400 tabular-nums">
-                      {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
-                      {a.lowSample && (
-                        <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
-                      )}
-                    </small>
-                  </span>
+          {groups.map(
+            (group, index) =>
+              group.rows.length > 0 && (
+                <div key={index}>
+                  {index > 0 && (
+                    <div className="flex items-center gap-2 py-1 text-fine text-surface-400">
+                      <ExternalLink href={referenceUrl("alun", slug, heroId)}>
+                        {m.cn_mayhem_alun()}
+                      </ExternalLink>
+                      {more.data?.date && <span>{more.data.date}</span>}
+                    </div>
+                  )}
+                  <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(146px,100%),1fr))] gap-1">
+                    {group.rows.map((a) => {
+                      const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
+                      const tile =
+                        localById.get(a.id ?? asset?.id ?? "") ?? localByName.get(a.name);
+                      const art = artwork.get(a.name);
+                      const urls = [asset?.src, a.src, art?.src].filter((s): s is string => !!s);
+                      return (
+                        <li
+                          key={a.id ?? a.name}
+                          className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 px-1.5 py-1"
+                          title={[
+                            a.name,
+                            art?.description ?? asset?.description,
+                            a.hexScore !== undefined && "HexScore " + a.hexScore,
+                            group.source === "aramhex" &&
+                              total &&
+                              m.cn_mayhem_held_share({
+                                rate: ((100 * a.games) / total).toFixed(1) + "%",
+                              }),
+                          ]
+                            .filter(Boolean)
+                            .join("\n")}
+                        >
+                          <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
+                          <div className="min-w-0 leading-tight">
+                            <strong className="block truncate font-semibold">{a.name}</strong>
+                            <span className="block text-xs font-semibold text-accent-400 tabular-nums">
+                              {m.cn_draft_winrate_label()}{" "}
+                              {a.winRate.toLocaleString(undefined, {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 2,
+                              })}
+                              %
+                            </span>
+                            <small className="block text-fine text-surface-400 tabular-nums">
+                              {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
+                              {a.lowSample && (
+                                <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
+                              )}
+                            </small>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
-                {description && (
-                  <p className="line-clamp-2 text-xs leading-snug text-surface-300">
-                    {description}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+              ),
+          )}
+        </div>
+      ) : term &&
+        (rows.length > 0 || extra.length > 0) &&
+        !(source === "hexdata" && more.isLoading) ? (
+        <p className="p-1 text-fine text-surface-400">{m.cn_mayhem_no_matches()}</p>
       ) : active.isError ? (
         <Button size="xs" onClick={() => void active.refetch()}>
           {m.cn_draft_retry_action()}
         </Button>
       ) : (
         <p className="p-1 text-fine text-surface-400">
-          {active.isLoading || (source === "aramhex" && release.isLoading)
+          {active.isLoading ||
+          (source === "hexdata" && more.isLoading) ||
+          (source === "aramhex" && release.isLoading)
             ? m.cn_mayhem_cn_loading()
             : m.cn_draft_empty_hint()}
         </p>
+      )}
+      {source === "hexdata" && more.isError && (
+        <Button size="xs" variant="ghost" onClick={() => void more.refetch()}>
+          {m.cn_mayhem_alun()} · {m.cn_draft_retry_action()}
+        </Button>
       )}
     </section>
   );
