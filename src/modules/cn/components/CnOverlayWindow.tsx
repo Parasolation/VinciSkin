@@ -251,7 +251,7 @@ export function CnOverlayWindow() {
       <main
         className={
           hero
-            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:grid-rows-1"
+            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:grid-rows-[minmax(0,1fr)_auto]"
             : "grid min-h-0 flex-1 grid-rows-1"
         }
       >
@@ -459,6 +459,7 @@ export function CnOverlayWindow() {
           )}
         </div>
         <CnDraftGuide
+          hasSkinColumn
           own={hero}
           heroes={heroes.data?.heroes ?? []}
           enemies={draft?.enemies ?? EMPTY_ENEMIES}

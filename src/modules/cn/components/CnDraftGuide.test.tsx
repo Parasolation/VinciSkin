@@ -32,11 +32,12 @@ beforeEach(() => {
     return { ok: true, value: canonical + value };
   });
 });
-function setup(own: CnHero | null, enemies: number[]) {
+function setup(own: CnHero | null, enemies: number[], hasSkinColumn = false) {
   const client = createTestQueryClient();
   const view = (self: CnHero | null, ids: number[]) => (
     <QueryClientProvider client={client}>
       <CnDraftGuide
+        hasSkinColumn={hasSkinColumn}
         own={self}
         heroes={heroes}
         enemies={ids}
@@ -108,4 +109,15 @@ it("inspects individual runes and clears the detail when the guide changes", () 
   view.rerender(<RuneCard guide={page("Grasp")} />);
   expect(screen.queryByText("54%")).toBeNull();
   expect(screen.getByText("Grasp")).toBeInTheDocument();
+});
+
+it("keeps a single local opening setup below the skin picker while the target changes", async () => {
+  setup(heroes[0], [266, 17, 0, 0, 0], true);
+  const footer = screen.getByRole("region", { name: "Opening setup" });
+  await within(footer).findByText("malphite-top");
+  fireEvent.click(screen.getByRole("button", { name: "Teemo" }));
+  await within(footer).findByText("malphite-teemo");
+  expect(screen.getAllByRole("heading", { name: "Levels 1–3" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Champion pool" }));
+  expect(within(footer).getByText("malphite-teemo")).toBeInTheDocument();
 });

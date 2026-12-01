@@ -18,6 +18,8 @@
   "cn_chroma_count": "{count} 款炫彩",
   "cn_chroma_label": "炫彩",
   "cn_description": "直接读取国服客户端自己的英雄与皮肤表，并可在这里选一款皮肤，通过注入显示在你自己的画面上。",
+  "cn_draft_against": "对 {name}",
+  "cn_draft_quick_title": "开局速查",
   "cn_draft_adc_label": "下路",
   "cn_draft_boots_label": "鞋子",
   "cn_draft_build_title": "主流出装",

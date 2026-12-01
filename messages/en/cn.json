@@ -21,6 +21,8 @@
   "cn_chroma_count": "{count} chromas",
   "cn_chroma_label": "Chroma",
   "cn_description": "Champions and skins as the Chinese client's own tables list them, and a skin you can pick to show on your own screen through the injection host.",
+  "cn_draft_against": "vs. {name}",
+  "cn_draft_quick_title": "Opening setup",
   "cn_draft_adc_label": "Bot",
   "cn_draft_boots_label": "Boots",
   "cn_draft_build_title": "Popular build",

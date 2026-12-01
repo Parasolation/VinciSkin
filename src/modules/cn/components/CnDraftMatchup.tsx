@@ -7,17 +7,20 @@ import type { CnHero } from "@/lib/tauri";
 import { cnQueries } from "../api/queries";
 import { type DraftLane, guideUrl } from "../draftGuide";
 import { ChampionFace } from "./CnDraftPool";
-import { GuideImage, ItemCard, RuneCard } from "./CnGuideCards";
+import { ItemCard, RuneCard } from "./CnGuideCards";
+import { CnOpeningCard } from "./CnOpeningCard";
 
 /** The local champion's filtered OP.GG build against the selected lane opponent. */
 export function CnDraftMatchup({
   own,
   target,
   lane,
+  showOpening,
 }: {
   own: CnHero | null;
   target: CnHero | undefined;
   lane: DraftLane;
+  showOpening: boolean;
 }) {
   const slug = own?.alias.toLowerCase() ?? "";
   const opponent = target?.alias.toLowerCase();
@@ -31,7 +34,6 @@ export function CnDraftMatchup({
     );
   const stat = counters.data?.rows[slug];
   const guide = matchup.data;
-  const firstItem = guide?.core.icons[0];
   return (
     <div className="@container space-y-2">
       <section className="overflow-hidden rounded-md border border-surface-veil bg-surface-800">
@@ -85,38 +87,7 @@ export function CnDraftMatchup({
       </section>
       {guide ? (
         <>
-          <section className="grid grid-cols-[1fr_1.35fr_1fr] divide-x divide-surface-veil rounded-md bg-surface-800 py-2">
-            <div className="flex flex-col items-center gap-1.5">
-              <h3 className="text-fine text-surface-300">{m.cn_draft_spells()}</h3>
-              <div className="flex gap-1">
-                {guide.spells.map((spell) => (
-                  <GuideImage key={spell.name} entry={spell} className="size-8 rounded-sm" />
-                ))}
-                {!guide.spells.length && "—"}
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <h3 className="text-fine text-surface-300">{m.cn_draft_opening()}</h3>
-              <div className="flex gap-1">
-                {guide.opening.map((skill, i) => (
-                  <span
-                    key={i}
-                    className="relative grid size-8 place-items-center rounded-sm bg-surface-700"
-                  >
-                    {skill.icon && <GuideImage entry={skill.icon} className="size-8 rounded-sm" />}
-                    <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none text-surface-50">
-                      {skill.key}
-                    </b>
-                  </span>
-                ))}
-                {!guide.opening.length && "—"}
-              </div>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <h3 className="text-fine text-surface-300">{m.cn_draft_first_item()}</h3>
-              {firstItem ? <GuideImage entry={firstItem} className="size-8 rounded-sm" /> : "—"}
-            </div>
-          </section>
+          {showOpening && <CnOpeningCard guide={guide} />}
           <RuneCard guide={guide} />
           <ItemCard guide={guide} />
         </>
