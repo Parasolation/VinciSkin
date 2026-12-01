@@ -231,8 +231,10 @@ export function CnOverlayWindow() {
             {hero ? hero.name : m.cn_overlay_waiting_label()}
           </div>
           <div data-tauri-drag-region className="truncate text-[11px] text-[#a09b8c]">
-            {statusText ??
-              (appliedSkinId ? m.cn_overlay_custom_label() : m.cn_overlay_choose_hint())}
+            {!hero
+              ? m.cn_draft_prepare_hint()
+              : (statusText ??
+                (appliedSkinId ? m.cn_overlay_custom_label() : m.cn_overlay_choose_hint()))}
           </div>
         </div>
 
@@ -246,8 +248,14 @@ export function CnOverlayWindow() {
         </button>
       </header>
 
-      <main className="grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:grid-rows-1">
-        <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <main
+        className={
+          hero
+            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:grid-rows-1"
+            : "grid min-h-0 flex-1 grid-rows-1"
+        }
+      >
+        <div className={hero ? "relative flex min-h-0 min-w-0 flex-col overflow-hidden" : "hidden"}>
           {skins.isPending || !hero ? (
             <div className="flex flex-1 items-center justify-center gap-2 text-xs text-[#a09b8c]">
               {hero && <Spinner size="sm" />}

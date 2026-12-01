@@ -66,6 +66,22 @@ describe("OP.GG draft guide", () => {
     });
   });
 
+  it("requires the selected opponent and reads level order independently of skill priority", () => {
+    const base = canonical + matchup("劣势对抗", "B", "45%");
+    const html =
+      base +
+      '<a href="/zh-cn/lol/champions/aatrox/build/top?target_champion=teemo"></a>' +
+      '<table><caption>SkillOrder Table</caption><tbody><tr><td><div><img alt="Strike" src="' +
+      cdn +
+      '/spell/Q.png"><strong translate="no">Q</strong></div><span><strong translate="no">E</strong></span><span><strong translate="no">Q</strong></span><span><strong translate="no">E</strong></span></td></tr></tbody></table>';
+    expect(parseDraftGuide(html, "aatrox", "top", "teemo").opening.map((s) => s.key)).toEqual([
+      "E",
+      "Q",
+      "E",
+    ]);
+    expect(() => parseDraftGuide(html, "aatrox", "top", "malphite")).toThrow();
+  });
+
   it("rejects empty pages and redirects to another lane", () => {
     expect(() => parseDraftGuide(canonical, "aatrox", "top")).toThrow();
     expect(() =>

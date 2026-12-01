@@ -6,15 +6,23 @@ use crate::error::{AppError, IpcResult};
 
 const MAX_PAGE_BYTES: u64 = 3 * 1024 * 1024;
 
-/// The public Chinese OP.GG build page for a champion and ranked position.
+fn valid_slug(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 40
+        && value.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+}
+
+/// A public ranked guide or counter table, optionally filtered to a lane opponent.
 #[tauri::command]
-pub async fn get_opgg_draft_page(slug: String, lane: String) -> IpcResult<String> {
+pub async fn get_opgg_draft_page(
+    slug: String,
+    lane: String,
+    counters: Option<bool>,
+    opponent: Option<String>,
+) -> IpcResult<String> {
     off_thread(move || {
-        if slug.is_empty()
-            || slug.len() > 40
-            || !slug
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        if !valid_slug(&slug)
+            || opponent.as_deref().is_some_and(|value| !valid_slug(value))
             || !matches!(lane.as_str(), "top" | "jungle" | "mid" | "adc" | "support")
         {
             return Err(AppError::ValidationFailed(
@@ -22,7 +30,13 @@ pub async fn get_opgg_draft_page(slug: String, lane: String) -> IpcResult<String
             ));
         }
 
-        let url = format!("https://op.gg/zh-cn/lol/champions/{slug}/build/{lane}?region=global&tier=emerald_plus&type=ranked");
+        let page = if counters.unwrap_or(false) { "counters" } else { "build" };
+        let mut url = format!("https://op.gg/zh-cn/lol/champions/{slug}/{page}/{lane}?region=global&tier=emerald_plus&type=ranked");
+        if let Some(opponent) = opponent {
+            url.push_str("&target_champion=");
+            url.push_str(&opponent);
+        }
+
         let client = reqwest::blocking::Client::builder()
             .user_agent(concat!("VinciSkin/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_secs(12))

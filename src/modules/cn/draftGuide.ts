@@ -6,8 +6,13 @@ export interface GuideIcon {
   src: string | null;
 }
 
-export function guideUrl(slug: string, lane: DraftLane) {
-  return `https://op.gg/zh-cn/lol/champions/${encodeURIComponent(slug)}/build/${lane}?region=global&tier=emerald_plus&type=ranked`;
+export function guideUrl(
+  slug: string,
+  lane: DraftLane,
+  opponent?: string,
+  page: "build" | "counters" = "build",
+) {
+  return `https://op.gg/zh-cn/lol/champions/${encodeURIComponent(slug)}/${page}/${lane}?region=global&tier=emerald_plus&type=ranked${opponent ? "&target_champion=" + encodeURIComponent(opponent) : ""}`;
 }
 
 function icon(img: HTMLImageElement): GuideIcon {
@@ -48,8 +53,7 @@ function opponents(page: DocumentFragment, heading: string) {
   );
 }
 
-/** Reads the first recommended rune page, popular item rows and matchup cards from public OP.GG markup. */
-export function parseDraftGuide(html: string, slug: string, lane: DraftLane) {
+function readPage(html: string, url: string) {
   const template = document.createElement("template");
   template.innerHTML = html;
   const page = template.content;
@@ -57,8 +61,53 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane) {
     .querySelector('link[rel="canonical"]')
     ?.getAttribute("href")
     ?.split("?")[0];
-  if (canonical?.toLowerCase() !== guideUrl(slug, lane).split("?")[0]) {
+  if (canonical?.toLowerCase() !== url.split("?")[0]) {
     throw new Error("OP.GG returned a different champion or position");
+  }
+
+  return page;
+}
+
+/** The counter table is from the page champion's viewpoint. Each key names their opponent. */
+export function parseCounterTable(html: string, slug: string, lane: DraftLane) {
+  const page = readPage(html, guideUrl(slug, lane, undefined, "counters"));
+  const rows: Record<string, { winRate: number; games: number }> = {};
+  for (const row of page.querySelectorAll("main li")) {
+    const img = row.querySelector<HTMLImageElement>('img[src*="/champion/"]');
+    const alias =
+      img &&
+      icon(img)
+        .src?.match(/\/champion\/([a-z0-9]+)\.png/i)?.[1]
+        ?.toLowerCase();
+    const rate = row.querySelector("strong")?.textContent.trim();
+    const games = row.lastElementChild?.textContent.trim().replaceAll(",", "");
+    if (alias && rate && /^\d+(?:\.\d+)?%$/.test(rate) && games && /^\d+$/.test(games)) {
+      const enemyRate = Number.parseFloat(rate);
+      if (enemyRate <= 100 && Number(games) > 0) {
+        rows[alias] = { winRate: Math.round((100 - enemyRate) * 100) / 100, games: Number(games) };
+      }
+    }
+  }
+  if (!Object.keys(rows).length) throw new Error("No OP.GG matchup rows");
+  return { rows, patch: page.querySelector("h1")?.textContent.match(/\d+\.\d+/)?.[0] };
+}
+
+/** Reads the first recommended rune page, popular item rows and matchup cards from public OP.GG markup. */
+export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opponent?: string) {
+  const url = guideUrl(slug, lane, opponent);
+  const page = readPage(html, url);
+  if (opponent) {
+    const expected = new URL(url);
+    const retained = Array.from(page.querySelectorAll('a[href*="target_champion="]')).some(
+      (link) => {
+        const href = link.getAttribute("href");
+        if (!href?.startsWith(expected.pathname + "?")) return false;
+        return (
+          new URLSearchParams(href.slice(href.indexOf("?") + 1)).get("target_champion") === opponent
+        );
+      },
+    );
+    if (!retained) throw new Error("OP.GG did not retain the opponent filter");
   }
 
   const tables = Array.from(page.querySelectorAll("table"));
@@ -78,6 +127,28 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane) {
       winRate: row?.querySelector("td:nth-child(3) strong")?.textContent.trim(),
     };
   }
+
+  const firstCell = (caption: string) =>
+    tables
+      .find((t) => t.querySelector("caption")?.textContent === caption)
+      ?.querySelector("tbody tr td");
+  const spells = Array.from(
+    firstCell("SummonerSpells Table")?.querySelectorAll<HTMLImageElement>('img[src*="/spell/"]') ??
+      [],
+    icon,
+  );
+  const skillCell = firstCell("SkillOrder Table");
+  const skillIcons = new Map(
+    Array.from(skillCell?.querySelectorAll<HTMLImageElement>("img") ?? [], (img) => [
+      img.parentElement?.querySelector("strong")?.textContent.trim(),
+      icon(img),
+    ]),
+  );
+  const opening = Array.from(skillCell?.querySelectorAll('span > strong[translate="no"]') ?? [])
+    .map((el) => el.textContent.trim())
+    .filter((key) => /^[QWER]$/.test(key))
+    .slice(0, 3)
+    .map((key) => ({ key, icon: skillIcons.get(key) }));
 
   const button = page.querySelector('button img[src*="/perkStyle/"]')?.closest("button");
   const trees = Array.from(button?.nextElementSibling?.children ?? []).filter((el) =>
@@ -99,6 +170,8 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane) {
 
   return {
     patch: page.querySelector("h1")?.textContent.match(/\d+\.\d+/)?.[0],
+    spells,
+    opening,
     paths,
     keystone: keystoneImage ? icon(keystoneImage) : null,
     primary,

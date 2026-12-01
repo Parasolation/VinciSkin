@@ -7,7 +7,7 @@ import type { GuideIcon, parseDraftGuide } from "../draftGuide";
 
 type Guide = ReturnType<typeof parseDraftGuide>;
 
-function Icon({
+export function GuideImage({
   entry,
   className,
   hint = entry.name,
@@ -51,7 +51,7 @@ function RuneTree({
       {rows.map((row, rowIndex) => (
         <div key={rowIndex} className="flex items-center justify-evenly gap-0.5">
           {row.map((rune, i) => (
-            <Icon
+            <GuideImage
               key={i}
               entry={rune}
               hint={rune.selected ? m.cn_draft_selected_hint({ name: rune.name }) : rune.name}
@@ -61,20 +61,20 @@ function RuneTree({
         </div>
       ))}
       <p className="flex items-center justify-center gap-1 pt-1 text-xs text-surface-300">
-        {path && <Icon entry={path} className="size-4 object-contain" />}
+        {path && <GuideImage entry={path} className="size-4 object-contain" />}
         {label}
       </p>
     </div>
   );
 }
 
-function RuneCard({ guide }: { guide: Guide }) {
+export function RuneCard({ guide }: { guide: Guide }) {
   return (
     <section className="overflow-hidden rounded-md bg-surface-800">
       <header className="flex items-center justify-between gap-2 border-b border-surface-veil px-3 py-2">
         <h3 className="flex items-center gap-2 font-semibold text-surface-100">
           {guide.keystone && (
-            <Icon entry={guide.keystone} className="size-8 rounded-full bg-surface-950" />
+            <GuideImage entry={guide.keystone} className="size-8 rounded-full bg-surface-950" />
           )}
           {guide.keystone?.name ?? m.cn_draft_runes_title()}
         </h3>
@@ -114,7 +114,7 @@ function RuneCard({ guide }: { guide: Guide }) {
   );
 }
 
-function ItemCard({ guide }: { guide: Guide }) {
+export function ItemCard({ guide }: { guide: Guide }) {
   const builds = [
     [m.cn_draft_starter_label(), guide.starter],
     [m.cn_draft_boots_label(), guide.boots],
@@ -142,7 +142,7 @@ function ItemCard({ guide }: { guide: Guide }) {
                   <CaretRightIcon aria-hidden className="size-3 text-surface-400" />
                 )}
                 <span className="relative">
-                  <Icon entry={item} className="size-8 rounded-sm object-cover" />
+                  <GuideImage entry={item} className="size-8 rounded-sm object-cover" />
                   {item.count > 1 && (
                     <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none text-surface-50">
                       ×{item.count}
@@ -182,7 +182,7 @@ function Matchups({ guide, name }: { guide: Guide; name: string }) {
             <ul className="grid grid-cols-5 gap-1 p-2">
               {rows.map((row) => (
                 <li key={row.name} className="flex min-w-0 flex-col items-center gap-1 text-center">
-                  <Icon entry={row} className="size-9 rounded-full object-cover" />
+                  <GuideImage entry={row} className="size-9 rounded-full object-cover" />
                   <span title={row.name} className="max-w-full truncate text-fine">
                     {row.name}
                   </span>

@@ -11,7 +11,7 @@ import {
 } from "@/lib/tauri";
 import { queryFn, queryFnWithArgs } from "@/utils/query";
 
-import { type DraftLane, parseDraftGuide } from "../draftGuide";
+import { type DraftLane, parseCounterTable, parseDraftGuide } from "../draftGuide";
 
 /** Query keys for the Chinese client's catalog. */
 export const cnKeys = {
@@ -36,11 +36,29 @@ export const cnQueries = {
       refetchIntervalInBackground: true,
     }),
 
-  draftGuide: (slug: string, lane: DraftLane) =>
+  counterTable: (slug: string, lane: DraftLane) =>
     queryOptions({
-      queryKey: ["cn", "opgg", slug, lane],
+      queryKey: ["cn", "opgg-counters", slug, lane],
       enabled: !!slug,
-      queryFn: async () => parseDraftGuide(unwrap(await api.cn.draftPage(slug, lane)), slug, lane),
+      queryFn: async () =>
+        parseCounterTable(unwrap(await api.cn.draftPage(slug, lane, true)), slug, lane),
+      staleTime: 30 * 60 * 1000,
+      gcTime: 60 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: false,
+    }),
+
+  draftGuide: (slug: string, lane: DraftLane, opponent?: string) =>
+    queryOptions({
+      queryKey: opponent ? ["cn", "opgg", slug, lane, opponent] : ["cn", "opgg", slug, lane],
+      enabled: !!slug,
+      queryFn: async () =>
+        parseDraftGuide(
+          unwrap(await api.cn.draftPage(slug, lane, false, opponent)),
+          slug,
+          lane,
+          opponent,
+        ),
       staleTime: 30 * 60 * 1000,
       gcTime: 60 * 60 * 1000,
       refetchOnWindowFocus: false,

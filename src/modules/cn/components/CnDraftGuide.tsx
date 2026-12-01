@@ -1,5 +1,7 @@
+import { BookOpenIcon, UsersThreeIcon, SwordIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useLocalStorage } from "usehooks-ts";
 
 import { Button, ExternalLink } from "@/components";
 import { m } from "@/i18n";
@@ -7,7 +9,26 @@ import type { CnHero } from "@/lib/tauri";
 
 import { cnQueries } from "../api/queries";
 import { type DraftLane, guideUrl, lanes } from "../draftGuide";
+import { CnDraftMatchup } from "./CnDraftMatchup";
+import { CnDraftPool } from "./CnDraftPool";
 import { CnGuideCards } from "./CnGuideCards";
+
+const tabs = [
+  { id: "guide", icon: BookOpenIcon, label: m.cn_draft_tab_guide },
+  { id: "pool", icon: UsersThreeIcon, label: m.cn_draft_tab_pool },
+  { id: "pair", icon: SwordIcon, label: m.cn_draft_tab_pair },
+] as const;
+type Tab = (typeof tabs)[number]["id"];
+function readPool(raw: string): number[] {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value)
+      ? [...new Set(value.filter((id): id is number => Number.isInteger(id) && id > 0))]
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 const laneLabels = {
   top: m.cn_draft_top_label,
@@ -33,13 +54,33 @@ export function CnDraftGuide({
 }) {
   const [enemyId, setEnemyId] = useState<number | null>(null);
   const [lane, setLane] = useState<DraftLane>("top");
+  const [manualTab, setTab] = useState<Tab | null>(null);
+  const [viewEnemy, setViewEnemy] = useState(false);
+  const [pool, setPool] = useLocalStorage<number[]>("vinciskin-draft-pool-v1", [], {
+    deserializer: readPool,
+  });
+  const ownId = own?.id ?? null;
+  const [previousOwn, setPreviousOwn] = useState(ownId);
+  if (previousOwn !== ownId) {
+    setPreviousOwn(ownId);
+    setTab(null);
+    setViewEnemy(false);
+  }
   const picks = enemies.map((id) => heroes.find((hero) => hero.id === id));
   if (enemyId !== null && !enemies.includes(enemyId)) {
     setEnemyId(null);
   }
-  const subject = picks.find((hero) => hero && hero.id === enemyId) ?? own ?? picks.find(Boolean);
+  const revealed = picks.filter((pick): pick is CnHero => !!pick);
+  const target =
+    revealed.find((h) => h.id === enemyId) ?? (revealed.length === 1 ? revealed[0] : undefined);
+  const tab =
+    manualTab ?? (own && revealed.length ? "pair" : !own && pool.length ? "pool" : "guide");
+  const subject = (viewEnemy && target) || own || target || revealed[0];
   const slug = subject?.alias.toLowerCase() ?? "";
-  const query = useQuery(cnQueries.draftGuide(slug, lane));
+  const query = useQuery(cnQueries.draftGuide(tab === "guide" ? slug : "", lane));
+  function togglePool(id: number) {
+    setPool((held) => (held.includes(id) ? held.filter((entry) => entry !== id) : [...held, id]));
+  }
 
   return (
     <aside
@@ -52,15 +93,17 @@ export function CnDraftGuide({
           {picks.map((pick, i) => (
             <Button
               key={i}
-              variant={pick && subject?.id === pick.id ? "duotone" : "outline"}
+              variant={
+                pick && (tab === "guide" ? subject : target)?.id === pick.id ? "duotone" : "outline"
+              }
               className="h-auto min-w-0 gap-1 overflow-hidden px-1 py-1"
               disabled={!pick}
-              aria-pressed={!!pick && subject?.id === pick.id}
+              aria-pressed={!!pick && (tab === "guide" ? subject : target)?.id === pick.id}
               title={pick?.name ?? m.cn_draft_slot_label({ number: i + 1 })}
               onClick={() => {
                 if (pick) {
                   setEnemyId(pick.id);
-                  setLane("top");
+                  setViewEnemy(true);
                 }
               }}
             >
@@ -81,17 +124,34 @@ export function CnDraftGuide({
           size="xs"
           compact
           disabled={!own}
-          aria-pressed={!!own && subject?.id === own.id}
+          aria-pressed={tab === "guide" && !!own && subject?.id === own.id}
           onClick={() => {
-            setEnemyId(null);
-            setLane("top");
+            setTab("guide");
+            setViewEnemy(false);
           }}
         >
           {m.cn_draft_own_action()}
         </Button>
       </div>
-      <div key={slug + lane} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
-        {!!subject && (
+      <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-surface-veil bg-surface-800 p-1">
+        {tabs.map(({ id, icon: TabIcon, label }) => (
+          <Button
+            key={id}
+            size="xs"
+            variant={tab === id ? "duotone" : "ghost"}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+          >
+            <TabIcon className="size-4" weight={tab === id ? "fill" : "regular"} />
+            {label()}
+          </Button>
+        ))}
+      </nav>
+      <div
+        key={tab + lane + (tab === "guide" ? slug : "")}
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2"
+      >
+        {tab === "guide" && !!subject && (
           <div className="flex flex-wrap items-baseline justify-between gap-1">
             <h2 className="text-base font-semibold">{subject.name}</h2>
             <ExternalLink className="text-meta" href={guideUrl(slug, lane)}>
@@ -99,7 +159,7 @@ export function CnDraftGuide({
             </ExternalLink>
           </div>
         )}
-        {subject && (
+        {(subject || tab !== "guide") && (
           <div className="flex flex-wrap gap-1" role="group" aria-label={m.cn_draft_lane_label()}>
             {lanes.map((position) => (
               <Button
@@ -115,7 +175,7 @@ export function CnDraftGuide({
             ))}
           </div>
         )}
-        {subject && (
+        {tab === "guide" && subject && (
           <p className="text-meta text-surface-400">
             {m.cn_draft_filter_label()}{" "}
             {query.data?.patch && m.cn_draft_patch_label({ patch: query.data.patch })}
@@ -128,6 +188,17 @@ export function CnDraftGuide({
               {m.cn_draft_retry_action()}
             </Button>
           </div>
+        ) : tab === "pool" ? (
+          <CnDraftPool
+            heroes={heroes}
+            ids={pool}
+            onToggle={togglePool}
+            target={target}
+            enemies={enemies}
+            lane={lane}
+          />
+        ) : tab === "pair" ? (
+          <CnDraftMatchup own={own} target={target} lane={lane} />
         ) : !subject ? (
           <p role="status">{m.cn_draft_waiting_hint()}</p>
         ) : query.data ? (

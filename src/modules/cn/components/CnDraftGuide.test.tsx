@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, expect, it } from "vitest";
 
 import type { CnHero } from "@/lib/tauri";
 import { mockInvoke } from "@/test/mocks/tauri";
@@ -11,45 +11,77 @@ import { createTestQueryClient } from "@/test/utils";
 import { CnDraftGuide } from "./CnDraftGuide";
 
 const heroes: CnHero[] = [
-  { id: 54, alias: "Malphite", name: "Malphite", portraitUrl: null, keywords: [] },
+  { id: 54, alias: "Malphite", name: "Malphite", portraitUrl: null, keywords: ["石头人"] },
   { id: 266, alias: "Aatrox", name: "Aatrox", portraitUrl: null, keywords: [] },
+  { id: 17, alias: "Teemo", name: "Teemo", portraitUrl: null, keywords: [] },
 ];
-
-it("reads an enemy before the local pick, switches guides without skin commands and reuses cached data", async () => {
+const cdn = "https://opgg-static.akamaized.net/meta/images/lol/16.23.1";
+beforeEach(() => {
+  localStorage.clear();
   mockInvoke.mockReset();
-  mockInvoke.mockImplementation(async (_command, { slug, lane }) => ({
-    ok: true,
-    value: `<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/${slug}/build/${lane}">
-      <table><caption>Builds Table</caption><tbody><tr><td><img src="https://opgg-static.akamaized.net/meta/images/lol/16.23.1/item/1.png" alt="${slug}-${lane}"></td></tr></tbody></table>`,
-  }));
+  mockInvoke.mockImplementation(async (_cmd, { slug, lane, counters, opponent }) => {
+    const path = `/zh-cn/lol/champions/${slug}/${counters ? "counters" : "build"}/${lane}`;
+    const canonical = `<link rel="canonical" href="https://op.gg${path}">`;
+    const value = counters
+      ? '<main><ul><li><img src="' +
+        cdn +
+        '/champion/Malphite.png" alt="Malphite"><strong>45.12%</strong><div>2,345</div></li></ul></main>'
+      : `<a href="${path}?target_champion=${opponent}"></a><table><caption>Builds Table</caption><tbody><tr><td><img src="${cdn}/item/1.png" alt="${slug}-${opponent ?? lane}"></td></tr></tbody></table>`;
+    return { ok: true, value: canonical + value };
+  });
+});
+function setup(own: CnHero | null, enemies: number[]) {
   const client = createTestQueryClient();
-  const view = (own: CnHero | null, enemy: number) => (
+  const view = (self: CnHero | null, ids: number[]) => (
     <QueryClientProvider client={client}>
       <CnDraftGuide
-        own={own}
+        own={self}
         heroes={heroes}
-        enemies={[enemy, 0, 0, 0, 0]}
+        enemies={ids}
         rosterFailed={false}
         retryRoster={() => {}}
       />
     </QueryClientProvider>
   );
-  const { rerender } = render(view(null, 266));
+  const result = render(view(own, enemies));
+  return (self: CnHero | null, ids: number[]) => result.rerender(view(self, ids));
+}
+it("switches from scouting to a filtered matchup on pick, and can return to the general guide", async () => {
+  const update = setup(null, [266, 0, 0, 0, 0]);
   await screen.findByAltText("aatrox-top");
-
-  rerender(view(heroes[0], 266));
+  update(heroes[0], [266, 0, 0, 0, 0]);
+  expect((await screen.findAllByAltText("malphite-aatrox")).length).toBeGreaterThan(0);
+  expect(await screen.findByText("54.88%")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "My champion" }));
   await screen.findByAltText("malphite-top");
   fireEvent.click(screen.getByRole("button", { name: "Aatrox" }));
   await screen.findByAltText("aatrox-top");
   fireEvent.click(screen.getByRole("button", { name: "Mid" }));
   await screen.findByAltText("aatrox-mid");
-  fireEvent.click(screen.getByRole("button", { name: "My champion" }));
-  await screen.findByAltText("malphite-top");
-  expect(mockInvoke.mock.calls.map((call) => call[0])).toEqual(
-    Array(3).fill("get_opgg_draft_page"),
-  );
-
-  rerender(view(null, 0));
-  await waitFor(() => expect(screen.queryByAltText("malphite-top")).toBeNull());
-  expect(screen.getByRole("button", { name: "My champion" })).toBeDisabled();
+  expect(mockInvoke.mock.calls.every((call) => call[0] === "get_opgg_draft_page")).toBe(true);
+});
+it("saves a searched champion and compares the pool using one enemy table, including after reopening", async () => {
+  setup(null, [266, 0, 0, 0, 0]);
+  fireEvent.click(screen.getByRole("button", { name: "Champion pool" }));
+  fireEvent.change(screen.getByPlaceholderText("Search champions"), {
+    target: { value: "石头人" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Malphite" }));
+  expect(await screen.findByText("54.88%")).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem("vinciskin-draft-pool-v1")!)).toEqual([54]);
+  fireEvent.click(screen.getByRole("button", { name: "Guide" }));
+  fireEvent.click(screen.getByRole("button", { name: "Champion pool" }));
+  expect(await screen.findByText("54.88%")).toBeInTheDocument();
+  expect(mockInvoke.mock.calls.filter((call) => call[1].counters)).toHaveLength(1);
+});
+it("waits for an explicit opponent when several picks are revealed, and clears a removed opponent", async () => {
+  const update = setup(heroes[0], [266, 17, 0, 0, 0]);
+  expect(await screen.findByText("Select the opposing laner above.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Teemo" }));
+  expect((await screen.findAllByAltText("malphite-teemo")).length).toBeGreaterThan(0);
+  update(heroes[0], [0, 0, 0, 0, 0]);
+  expect(
+    within(screen.getByRole("navigation")).getByRole("button", { name: "Guide" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByAltText("malphite-teemo")).toBeNull();
 });
