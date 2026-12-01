@@ -7,6 +7,7 @@ import { api, type CnHero, type CnPatcherStatus, type CnQuality, isOk, unwrap } 
 import { useCnHeroes } from "../api";
 import { qualityOptions } from "../skins";
 import { CnHeroPicker } from "./CnHeroPicker";
+import { CnMayhemScoreButton } from "./CnMayhemScoreButton";
 import { CnSkinGrid } from "./CnSkinGrid";
 
 /** The champion and skin tables the Chinese client ships, read from the Tencent CDN. */
@@ -191,6 +192,7 @@ export function CnCatalog() {
               </label>
             </div>
 
+            <CnMayhemScoreButton />
             <Button
               size="sm"
               variant={injectRunning ? "outline" : "default"}

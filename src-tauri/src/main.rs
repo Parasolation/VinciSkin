@@ -234,6 +234,7 @@ fn main() {
             commands::get_opgg_mayhem_page,
             commands::get_cn_mayhem_table,
             commands::get_mayhem_reference,
+            commands::open_cn_mayhem_score,
             commands::get_cn_swap_all_champions,
             commands::set_cn_swap_all_champions,
             commands::restore_cn_client,

@@ -47,6 +47,40 @@ export const augmentAssets = queryOptions({
   retry: false,
 });
 
+export function parseHexdataRanks(html: string) {
+  const page = readPage(html, "https://hexdata.com.cn/heroes");
+  const entries = Array.from(page.querySelectorAll("tbody tr")).flatMap((row) => {
+    const anchor = row.querySelector("td a");
+    const match = anchor?.getAttribute("href")?.match(/^\/hero\/(\d+)-([a-z0-9]+)$/);
+    const label = anchor?.textContent.trim();
+    const metrics = row
+      .querySelector("td:nth-child(2)")
+      ?.textContent.trim()
+      .match(/^胜率\s*([\d.]+)%\s*·\s*样本\s*([\d,]+)$/);
+    if (!match || !metrics || !label) return [];
+    const win = Number(metrics[1]),
+      games = Number(metrics[2].replaceAll(",", ""));
+    if (!Number.isFinite(win) || win < 0 || win > 100 || !Number.isSafeInteger(games) || games < 1)
+      return [];
+    return [{ id: Number(match[1]), key: match[2], name: label.split("（")[0], label, win, games }];
+  });
+  if (!entries.length) throw new Error("Missing Hexdata champion rankings");
+  const description = page.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+  const text = page.querySelector("main")?.textContent ?? description;
+  return {
+    entries,
+    patch: text.match(/Patch\s*(\d+\.\d+)/i)?.[1],
+    date: text.match(/数据日期\s*(\d{4}-\d{2}-\d{2})/)?.[1],
+  };
+}
+
+export const hexdataRanks = queryOptions({
+  queryKey: ["cn", "mayhem", "hexdata-ranks"],
+  queryFn: async () => parseHexdataRanks(unwrap(await api.cn.mayhemReference("hexdata-ranks"))),
+  staleTime: 3600000,
+  retry: false,
+});
+
 export interface AugmentRow {
   id?: string;
   name: string;

@@ -1,7 +1,52 @@
 use std::path::PathBuf;
 
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
 use crate::error::{AppError, AppResult, IpcResult};
 use crate::state::SettingsState;
+
+/// Open Hexdata's own score form, or focus the existing result without reloading it.
+#[tauri::command]
+pub async fn open_cn_mayhem_score(app: AppHandle) -> IpcResult<()> {
+    super::off_thread(move || {
+        const LABEL: &str = "hexdata-score";
+        let window = if let Some(existing) = app.get_webview_window(LABEL) {
+            existing
+        } else {
+            let url = "https://hexdata.com.cn/matchmaking-position".parse()
+                .map_err(|_| AppError::Other("Invalid Hexdata URL".into()))?;
+            let created = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::External(url))
+                .title("Hexdata · 海斗查分")
+                .inner_size(940.0, 760.0)
+                .min_inner_size(420.0, 420.0)
+                .on_navigation(|url| {
+                    url.scheme() == "https" && url.host_str().is_some_and(|host| {
+                        host == "hexdata.com.cn" || host.ends_with(".hexdata.com.cn")
+                            || matches!(host, "open.weixin.qq.com" | "graph.qq.com")
+                    })
+                })
+                .build();
+            match created {
+                Ok(window) => {
+                    let held = window.clone();
+                    window.on_window_event(move |event| {
+                        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                            if held.hide().is_ok() {
+                                api.prevent_close();
+                            }
+                        }
+                    });
+                    window
+                }
+                Err(err) => app.get_webview_window(LABEL)
+                    .ok_or_else(|| AppError::Other(err.to_string()))?,
+            }
+        };
+
+        window.unminimize().and_then(|_| window.show()).and_then(|_| window.set_focus())
+            .map_err(|err| AppError::Other(err.to_string()))
+    }).await
+}
 
 /// Opens a file location in the system file explorer.
 #[tauri::command]

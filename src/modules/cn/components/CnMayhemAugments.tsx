@@ -8,7 +8,14 @@ import { Button, ExternalLink } from "@/components";
 import { m } from "@/i18n";
 
 import { cnQueries } from "../api/queries";
-import { cnSnapshot, cnAugmentStats, popularAugments, rarities, type Rarity } from "../aramHex";
+import {
+  cnSnapshot,
+  cnHeroStats,
+  cnAugmentStats,
+  popularAugments,
+  rarities,
+  type Rarity,
+} from "../aramHex";
 import {
   augmentAssets,
   referenceUrl,
@@ -63,21 +70,18 @@ function AugmentArt({ name, tile, sources }: { name: string; tile?: number; sour
   );
 }
 
-export function CnMayhemAugments({
-  slug,
-  heroId,
-  total,
-}: {
-  slug: string;
-  heroId?: number;
-  total?: number;
-}) {
+export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: number }) {
   const [rarity, setRarity] = useState<Rarity>("silver");
-  const [source, setSource] = useState<Reference>("aramhex");
+  const [source, setSource] = useState<Reference>("hexdata");
   const external = useQuery(referenceQuery(source, slug, heroId));
   const assets = useQuery(augmentAssets);
-  const release = useQuery(cnSnapshot);
-  const stats = useQuery(cnAugmentStats(release.data, !!heroId));
+  const release = useQuery({ ...cnSnapshot, enabled: source === "aramhex" });
+  const national = useQuery({
+    ...cnHeroStats(release.data),
+    enabled: source === "aramhex" && !!release.data,
+  });
+  const total = heroId ? national.data?.[heroId]?.games : undefined;
+  const stats = useQuery(cnAugmentStats(release.data, !!heroId && source === "aramhex"));
   const icons = useQuery(cnQueries.mayhemIcons(slug));
   const artwork = new Map(icons.data?.map((a) => [a.name, a]));
   const byId = new Map(assets.data?.map((a) => [a.id, a]));
@@ -145,14 +149,15 @@ export function CnMayhemAugments({
             const urls = [asset?.src, a.src, artwork.get(a.name)?.src].filter(
               (s): s is string => !!s,
             );
-            const share =
-              total && source === "aramhex"
-                ? ((100 * a.games) / total).toFixed(1) + "%"
-                : undefined;
             return (
               <li
                 key={a.id ?? a.name}
-                title={[asset?.description, share && m.cn_mayhem_held_share({ rate: share })]
+                title={[
+                  asset?.description,
+                  source === "aramhex" &&
+                    total &&
+                    m.cn_mayhem_held_share({ rate: ((100 * a.games) / total).toFixed(1) + "%" }),
+                ]
                   .filter(Boolean)
                   .join("\n")}
                 className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 p-1.5"

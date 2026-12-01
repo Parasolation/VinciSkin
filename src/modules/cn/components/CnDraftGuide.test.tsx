@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
 import type { CnHero } from "@/lib/tauri";
@@ -11,6 +11,7 @@ import { createTestQueryClient } from "@/test/utils";
 import { parseDraftGuide } from "../draftGuide";
 import { CnDraftGuide } from "./CnDraftGuide";
 import { RuneCard, ItemCard } from "./CnGuideCards";
+import { CnMayhemScoreButton } from "./CnMayhemScoreButton";
 
 const heroes: CnHero[] = [
   { id: 54, alias: "Malphite", name: "Malphite", portraitUrl: null, keywords: ["石头人"] },
@@ -240,4 +241,22 @@ it("lists the first three builds and keeps them visible when the rune page chang
   expect(screen.getByAltText("Shard1")).toBeVisible();
   expect(screen.queryByAltText("Shard0")).toBeNull();
   expect(table.getByAltText("Shield")).toBeVisible();
+});
+
+it("opens Hexdata only on demand and offers the official page if the window fails", async () => {
+  mockInvoke.mockRejectedValueOnce(new Error("window unavailable"));
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <CnMayhemScoreButton />
+    </QueryClientProvider>,
+  );
+  expect(mockInvoke).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Mayhem score" }));
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "Open Hexdata in browser" })).toHaveAttribute(
+      "href",
+      "https://hexdata.com.cn/matchmaking-position",
+    ),
+  );
+  expect(mockInvoke.mock.calls.map((call) => call[0])).toEqual(["open_cn_mayhem_score"]);
 });

@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
 
-import { parseReference, referenceUrl, parseAugmentAssets } from "./mayhemSources";
+import {
+  parseHexdataRanks,
+  parseReference,
+  referenceUrl,
+  parseAugmentAssets,
+} from "./mayhemSources";
 
 it("reads only the selected hero's augment rates and keeps the site's sample", () => {
   const url = referenceUrl("hexdata", "malphite", 54);
@@ -28,4 +33,14 @@ it("maps the original icon and rarity through a numeric augment ID", () => {
       ]),
     )[0],
   ).toMatchObject({ id: "3049", rarity: "gold", name: "Armor" });
+});
+
+it("reads hero win rates, games and snapshot date from Hexdata's public list", () => {
+  const html =
+    '<link rel="canonical" href="https://hexdata.com.cn/heroes"><main>Patch 16.23 数据日期 2026-11-29<table><tbody><tr><td><a href="/hero/54-malphite">熔岩巨兽（墨菲特）</a></td><td>胜率 47.8% · 样本 4,208,887</td></tr></tbody></table></main>';
+  expect(parseHexdataRanks(html)).toMatchObject({
+    date: "2026-11-29",
+    patch: "16.23",
+    entries: [{ id: 54, key: "malphite", name: "熔岩巨兽", win: 47.8, games: 4208887 }],
+  });
 });

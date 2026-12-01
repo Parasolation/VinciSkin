@@ -94,6 +94,7 @@ pub async fn get_mayhem_reference(source: String, slug: Option<String>, hero_id:
     off_thread(move || {
         let slug = slug.as_deref().unwrap_or_default();
         let url = match source.as_str() {
+            "hexdata-ranks" => String::from("https://hexdata.com.cn/heroes"),
             "icons" => String::from("https://game.gtimg.cn/images/lol/act/img/js/kiwi/kiwi_augments.json"),
             "alun" if valid_slug(slug) => format!("https://alunhex.com/heroes/{slug}/"),
             "hexdata" if valid_slug(slug) => {
