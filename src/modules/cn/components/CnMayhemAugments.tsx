@@ -18,6 +18,7 @@ import {
 } from "../aramHex";
 import {
   augmentAssets,
+  rankAugments,
   referenceUrl,
   referenceQuery,
   type Reference,
@@ -91,6 +92,7 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
   const artwork = new Map(icons.data?.map((a) => [a.name, a]));
   const byId = new Map(assets.data?.map((a) => [a.id, a]));
   const byName = new Map(assets.data?.map((a) => [a.name, a]));
+  const alunRarity = new Map(more.data?.rows.map((a) => [a.name, a.rarity]));
   const rows: AugmentRow[] =
     source === "aramhex"
       ? stats.data && heroId
@@ -101,23 +103,21 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
             (a.rarity ??
               byId.get(a.id ?? "")?.rarity ??
               localById.get(a.id ?? "")?.rarity ??
-              stats.data?.catalog[a.id ?? ""]?.rarity) === rarity,
+              stats.data?.catalog[a.id ?? ""]?.rarity ??
+              alunRarity.get(a.name)) === rarity,
         ) ?? []);
-  const nameKey = (a: AugmentRow) => a.name.normalize("NFKC").replace(/\s/g, "").toLowerCase();
-  const seen = new Set(rows.map(nameKey));
   const extra =
-    source === "hexdata"
-      ? (more.data?.rows.filter((a) => a.rarity === rarity && !seen.has(nameKey(a))) ?? [])
-      : [];
+    source === "hexdata" ? more.data?.rows.filter((a) => a.rarity === rarity) : undefined;
+  const ranked = rankAugments(rows, source, extra);
   const term = search.trim().toLowerCase();
-  const groups = [
-    { source, rows },
-    { source: "alun" as const, rows: extra },
-  ].map((group) => ({
-    ...group,
-    rows: group.rows.filter((a) => a.name.toLowerCase().includes(term)),
-  }));
-  const hasRows = groups.some((group) => group.rows.length > 0);
+  const visible = ranked.filter((a) => a.name.toLowerCase().includes(term));
+  const sourceNotes = {
+    alun: [m.cn_mayhem_alun(), source === "hexdata" ? more.data?.date : external.data?.date]
+      .filter(Boolean)
+      .join(" · "),
+    hexdata: ["Hexdata", external.data?.date].filter(Boolean).join(" · "),
+    aramhex: ["AramHex", release.data?.snapshot_at.slice(0, 10)].filter(Boolean).join(" · "),
+  };
   const active = source === "aramhex" ? stats : external;
   return (
     <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow min-[550px]:has-[li:nth-child(3)]:min-h-[260px] min-[550px]:has-[li:nth-child(3)]:basis-0">
@@ -132,11 +132,13 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
           className="w-20 min-w-0 rounded border border-surface-veil bg-surface-900 px-1.5 py-0.5 text-fine"
         />
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="text-fine text-surface-400">
-            {source === "aramhex"
-              ? release.data?.snapshot_at.slice(5, 10)
-              : external.data?.date?.slice(5)}
-          </span>
+          {source !== "hexdata" && (
+            <span className="text-fine text-surface-400">
+              {source === "aramhex"
+                ? release.data?.snapshot_at.slice(5, 10)
+                : external.data?.date?.slice(5)}
+            </span>
+          )}
           <select
             value={source}
             aria-label={m.cn_mayhem_data_source()}
@@ -145,11 +147,16 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
           >
             <option value="aramhex">AramHex</option>
             <option value="alun">{m.cn_mayhem_alun()}</option>
-            <option value="hexdata">Hexdata</option>
+            <option value="hexdata">{m.cn_mayhem_combined()}</option>
           </select>
           <ExternalLink href={referenceUrl(source, slug, heroId)} className="text-fine">
-            {m.cn_mayhem_source_page()}
+            {source === "hexdata" ? "Hexdata" : m.cn_mayhem_source_page()}
           </ExternalLink>
+          {source === "hexdata" && (
+            <ExternalLink href={referenceUrl("alun", slug, heroId)} className="text-fine">
+              {m.cn_mayhem_alun()}
+            </ExternalLink>
+          )}
         </div>
       </div>
       <div role="group" aria-label={m.cn_mayhem_augments()} className="mb-1 grid grid-cols-3 gap-1">
@@ -166,76 +173,59 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
           </button>
         ))}
       </div>
-      {hasRows ? (
+      {visible.length > 0 ? (
         <div
           key={source + rarity + term}
           className="max-h-[clamp(240px,54vh,680px)] min-h-[180px] flex-1 space-y-1 overflow-y-auto min-[550px]:max-h-none"
         >
-          {groups.map(
-            (group, index) =>
-              group.rows.length > 0 && (
-                <div key={index}>
-                  {index > 0 && (
-                    <div className="flex items-center gap-2 py-1 text-fine text-surface-400">
-                      <ExternalLink href={referenceUrl("alun", slug, heroId)}>
-                        {m.cn_mayhem_alun()}
-                      </ExternalLink>
-                      {more.data?.date && <span>{more.data.date}</span>}
-                    </div>
-                  )}
-                  <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(146px,100%),1fr))] gap-1">
-                    {group.rows.map((a) => {
-                      const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
-                      const tile =
-                        localById.get(a.id ?? asset?.id ?? "") ?? localByName.get(a.name);
-                      const art = artwork.get(a.name);
-                      const urls = [asset?.src, a.src, art?.src].filter((s): s is string => !!s);
-                      return (
-                        <li
-                          key={a.id ?? a.name}
-                          className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 px-1.5 py-1"
-                          title={[
-                            a.name,
-                            art?.description ?? asset?.description,
-                            a.hexScore !== undefined && "HexScore " + a.hexScore,
-                            group.source === "aramhex" &&
-                              total &&
-                              m.cn_mayhem_held_share({
-                                rate: ((100 * a.games) / total).toFixed(1) + "%",
-                              }),
-                          ]
-                            .filter(Boolean)
-                            .join("\n")}
-                        >
-                          <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
-                          <div className="min-w-0 leading-tight">
-                            <strong className="block truncate font-semibold">{a.name}</strong>
-                            <span className="block text-xs font-semibold text-accent-400 tabular-nums">
-                              {m.cn_draft_winrate_label()}{" "}
-                              {a.winRate.toLocaleString(undefined, {
-                                minimumFractionDigits: 1,
-                                maximumFractionDigits: 2,
-                              })}
-                              %
-                            </span>
-                            <small className="block text-fine text-surface-400 tabular-nums">
-                              {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
-                              {a.lowSample && (
-                                <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
-                              )}
-                            </small>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ),
-          )}
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(146px,100%),1fr))] gap-1">
+            {visible.map((a) => {
+              const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
+              const tile = localById.get(a.id ?? asset?.id ?? "") ?? localByName.get(a.name);
+              const art = artwork.get(a.name);
+              const urls = [asset?.src, a.src, art?.src].filter((s): s is string => !!s);
+              return (
+                <li
+                  key={a.id ?? a.name}
+                  className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 px-1.5 py-1"
+                  title={[
+                    a.name,
+                    sourceNotes[a.source],
+                    art?.description ?? asset?.description,
+                    a.hexScore !== undefined && "HexScore " + a.hexScore,
+                    a.source === "aramhex" &&
+                      total &&
+                      m.cn_mayhem_held_share({
+                        rate: ((100 * a.games) / total).toFixed(1) + "%",
+                      }),
+                  ]
+                    .filter(Boolean)
+                    .join("\n")}
+                >
+                  <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
+                  <div className="min-w-0 leading-tight">
+                    <strong className="block truncate font-semibold">{a.name}</strong>
+                    <span className="block text-xs font-semibold text-accent-400 tabular-nums">
+                      {m.cn_draft_winrate_label()}{" "}
+                      {a.winRate.toLocaleString(undefined, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 2,
+                      })}
+                      %
+                    </span>
+                    <small className="block text-fine text-surface-400 tabular-nums">
+                      {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
+                      {a.lowSample && (
+                        <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
+                      )}
+                    </small>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      ) : term &&
-        (rows.length > 0 || extra.length > 0) &&
-        !(source === "hexdata" && more.isLoading) ? (
+      ) : term && ranked.length > 0 && !(source === "hexdata" && more.isLoading) ? (
         <p className="p-1 text-fine text-surface-400">{m.cn_mayhem_no_matches()}</p>
       ) : active.isError ? (
         <Button size="xs" onClick={() => void active.refetch()}>

@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 
 import {
   parseHexdataRanks,
+  rankAugments,
   parseReference,
   referenceUrl,
   parseAugmentAssets,
@@ -43,4 +44,23 @@ it("reads hero win rates, games and snapshot date from Hexdata's public list", (
     patch: "16.23",
     entries: [{ id: 54, key: "malphite", name: "熔岩巨兽", win: 47.8, games: 4208887 }],
   });
+});
+
+it("keeps Hexdata's observation, then ranks each sample group by win rate and games", () => {
+  const high = { name: "A", games: 250, winRate: 65 };
+  const primary = { id: "55", name: "Ａ Ｂ", games: 249, winRate: 98, hexScore: 81 };
+  const more = [
+    { ...primary, id: undefined, name: "ab", games: 2000, winRate: 99 },
+    { ...primary, name: "another alias", winRate: 100 },
+    high,
+    { ...high, name: "B", games: 251 },
+    { ...high, name: "C", games: 3000, winRate: 54 },
+    { ...high, name: "D", games: 2, winRate: 100 },
+    { ...high, name: "E", lowSample: true, games: 400, winRate: 55 },
+  ];
+  const ranked = rankAugments([primary], "hexdata", more);
+  expect(ranked.map((a) => a.name)).toEqual(["B", "A", "C", "D", "Ａ Ｂ", "E"]);
+  expect(ranked[4]).toMatchObject({ ...primary, source: "hexdata", lowSample: true });
+  expect(ranked[1]).toMatchObject({ source: "alun", lowSample: false });
+  expect(rankAugments([], "hexdata", [high])).toMatchObject([{ ...high, source: "alun" }]);
 });

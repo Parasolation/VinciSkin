@@ -91,6 +91,41 @@ export interface AugmentRow {
   lowSample?: boolean;
   hexScore?: number;
 }
+const MIN_AUGMENT_GAMES = 250;
+
+/** One tier's source observations, with the preferred source winning duplicate matches. */
+export function rankAugments(rows: AugmentRow[], source: Reference, alun: AugmentRow[] = []) {
+  const seenNames = new Set<string>();
+  const seenIds = new Set<string>();
+  const ranked: (AugmentRow & { source: Reference; lowSample: boolean })[] = [];
+  for (const [provider, entries] of [
+    [source, rows],
+    ["alun", alun],
+  ] as const) {
+    for (const row of entries) {
+      const name = row.name.normalize("NFKC").replace(/\s/g, "").toLowerCase();
+      const duplicate = seenNames.has(name) || (row.id && seenIds.has(row.id));
+      seenNames.add(name);
+      if (row.id) seenIds.add(row.id);
+      if (duplicate) continue;
+
+      ranked.push({
+        ...row,
+        source: provider,
+        lowSample: !!row.lowSample || row.games < MIN_AUGMENT_GAMES,
+      });
+    }
+  }
+
+  return ranked.sort(
+    (a, b) =>
+      Number(a.lowSample) - Number(b.lowSample) ||
+      b.winRate - a.winRate ||
+      b.games - a.games ||
+      a.name.localeCompare(b.name, "zh-CN"),
+  );
+}
+
 export function parseReference(
   html: string,
   source: Exclude<Reference, "aramhex">,
@@ -121,7 +156,16 @@ export function parseReference(
         : undefined;
     const score = source === "hexdata" ? cells[1]?.textContent.trim() : "";
     const hexScore = score && /^\d+(?:\.\d+)?$/.test(score) ? Number(score) : undefined;
-    rows.push({ id, name, rarity, winRate, games, src, hexScore, lowSample: games < 250 });
+    rows.push({
+      id,
+      name,
+      rarity,
+      winRate,
+      games,
+      src,
+      hexScore,
+      lowSample: games < MIN_AUGMENT_GAMES,
+    });
   }
   if (!rows.length) throw new Error("Missing champion augment statistics");
   const text = d.querySelector("main")?.textContent ?? "";
