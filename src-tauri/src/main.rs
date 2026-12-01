@@ -231,6 +231,7 @@ fn main() {
             commands::stop_cn_auto_swap,
             commands::get_cn_auto_status,
             commands::get_opgg_draft_page,
+            commands::get_opgg_mayhem_page,
             commands::get_cn_swap_all_champions,
             commands::set_cn_swap_all_champions,
             commands::restore_cn_client,

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { opggRecords } from "./opggRecords";
+
 const asset = z.object({ id: z.number(), name: z.string(), image_url: z.string() });
 const option = asset.extend({
   isActive: z.boolean(),
@@ -98,26 +100,9 @@ function fromRecord(record: unknown, slug: string) {
 
 /** OP.GG embeds both rune pages in React flight data and renders only the expanded one in HTML. */
 export function readRunePages(page: DocumentFragment, slug: string) {
-  const chunks: string[] = [];
-  for (const script of page.querySelectorAll("script")) {
-    const match = script.textContent.trim().match(/^self\.__next_f\.push\((\[1,[\s\S]*\])\);?$/);
-    if (!match) continue;
-    try {
-      const chunk: unknown = JSON.parse(match[1]);
-      if (Array.isArray(chunk) && typeof chunk[1] === "string") chunks.push(chunk[1]);
-    } catch {
-      continue;
-    }
-  }
-
-  for (const line of chunks.join("").split("\n")) {
-    if (!line.includes('"rune_pages":[')) continue;
-    try {
-      const pages = fromRecord(JSON.parse(line.slice(line.indexOf(":") + 1)), slug);
-      if (pages.length) return pages;
-    } catch {
-      continue;
-    }
+  for (const record of opggRecords(page, '"rune_pages":[')) {
+    const pages = fromRecord(record, slug);
+    if (pages.length) return pages;
   }
   return [];
 }

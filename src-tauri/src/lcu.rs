@@ -45,6 +45,8 @@ pub struct Endpoint {
 /// One champion's pick, as the client's own session reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Selection {
+    /// Matchmaking queue reported by champ select or gameflow.
+    pub queue_id: Option<u32>,
     /// The champion on the local player's slot.
     pub champion_id: u32,
     /// The skin the local player has selected, `0` before one is hovered.
@@ -161,6 +163,11 @@ fn parse_selection(session: &Value) -> Option<Selection> {
     }
 
     Some(Selection {
+        queue_id: session
+            .get("queueId")
+            .and_then(Value::as_u64)
+            .and_then(|id| u32::try_from(id).ok())
+            .filter(|id| *id > 0),
         enemies,
         champion_id: player.get("championId")?.as_u64()? as u32,
         skin_id: player
@@ -170,11 +177,22 @@ fn parse_selection(session: &Value) -> Option<Selection> {
     })
 }
 
-/// The current League client gameflow phase (e.g. `"ChampSelect"`, `"GameStart"`, `"InProgress"`).
-pub fn gameflow_phase(endpoint: Endpoint) -> Option<String> {
-    get(endpoint, GAMEFLOW_PHASE)?
-        .as_str()
-        .map(ToOwned::to_owned)
+/// Read phase and matchmaking queue together. Older clients expose only the phase.
+pub fn gameflow(endpoint: Endpoint) -> (Option<String>, Option<u32>) {
+    let flow = get(endpoint.clone(), "/lol-gameflow/v1/session");
+    let phase = flow
+        .as_ref()
+        .and_then(|v| v.get("phase"))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| get(endpoint, GAMEFLOW_PHASE)?.as_str().map(str::to_owned));
+    let queue = flow
+        .as_ref()
+        .and_then(|v| v.pointer("/gameData/queue/id"))
+        .and_then(Value::as_u64)
+        .and_then(|id| u32::try_from(id).ok());
+
+    (phase, queue)
 }
 
 /// One GET against the client, answered as parsed JSON.

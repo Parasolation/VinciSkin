@@ -12,6 +12,7 @@ import {
 import { queryFn, queryFnWithArgs } from "@/utils/query";
 
 import { type DraftLane, parseCounterTable, parseDraftGuide } from "../draftGuide";
+import { parseMayhemBuild, parseMayhemRanks } from "../mayhemGuide";
 
 /** Query keys for the Chinese client's catalog. */
 export const cnKeys = {
@@ -34,6 +35,22 @@ export const cnQueries = {
       queryFn: queryFn(api.cn.autoStatus),
       refetchInterval: 1000,
       refetchIntervalInBackground: true,
+    }),
+
+  mayhemRanks: () =>
+    queryOptions({
+      queryKey: ["cn", "opgg-mayhem", "ranks"],
+      queryFn: async () => parseMayhemRanks(unwrap(await api.cn.mayhemPage())),
+      staleTime: TABLE_STALE_MS,
+      retry: false,
+    }),
+  mayhemBuild: (slug: string) =>
+    queryOptions({
+      queryKey: ["cn", "opgg-mayhem", "build", slug],
+      enabled: !!slug,
+      queryFn: async () => parseMayhemBuild(unwrap(await api.cn.mayhemPage(slug)), slug),
+      staleTime: TABLE_STALE_MS,
+      retry: false,
     }),
 
   counterTable: (slug: string, lane: DraftLane) =>

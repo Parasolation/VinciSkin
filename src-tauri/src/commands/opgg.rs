@@ -37,35 +37,54 @@ pub async fn get_opgg_draft_page(
             url.push_str(&opponent);
         }
 
-        let client = reqwest::blocking::Client::builder()
-            .user_agent(concat!("VinciSkin/", env!("CARGO_PKG_VERSION")))
-            .timeout(Duration::from_secs(12))
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(|err| AppError::Other(err.to_string()))?;
-        let response = client
-            .get(url)
-            .send()
-            .and_then(reqwest::blocking::Response::error_for_status)
-            .map_err(|err| AppError::Other(err.to_string()))?;
-
-        let mut html = String::new();
-        response
-            .take(MAX_PAGE_BYTES + 1)
-            .read_to_string(&mut html)
-            .map_err(|err| AppError::Other(err.to_string()))?;
-        if html.len() as u64 > MAX_PAGE_BYTES {
-            return Err(AppError::Other("OP.GG page exceeds size limit".into()));
-        }
-
-        // Build pages carry the unexpanded rune page in the hydration payload.
+        let mut html = fetch_page(url)?;
         if page == "counters" {
             if let Some(end) = html.find("<script>self.__next_f.push") {
                 html.truncate(end);
             }
         }
-
         Ok(html)
     })
     .await
+}
+
+/// Public ARAM Mayhem tier list or champion build.
+#[tauri::command]
+pub async fn get_opgg_mayhem_page(slug: Option<String>) -> IpcResult<String> {
+    off_thread(move || {
+        let mut url = String::from("https://op.gg/zh-cn/lol/modes/aram-mayhem");
+        if let Some(slug) = slug {
+            if !valid_slug(&slug) {
+                return Err(AppError::ValidationFailed("invalid champion".into()));
+            }
+            url.push_str(&format!("/{slug}/build"));
+        }
+        fetch_page(url)
+    })
+    .await
+}
+
+fn fetch_page(url: String) -> crate::error::AppResult<String> {
+    let client = reqwest::blocking::Client::builder()
+        .user_agent(concat!("VinciSkin/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(12))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|err| AppError::Other(err.to_string()))?;
+    let response = client
+        .get(url)
+        .send()
+        .and_then(reqwest::blocking::Response::error_for_status)
+        .map_err(|err| AppError::Other(err.to_string()))?;
+
+    let mut html = String::new();
+    response
+        .take(MAX_PAGE_BYTES + 1)
+        .read_to_string(&mut html)
+        .map_err(|err| AppError::Other(err.to_string()))?;
+    if html.len() as u64 > MAX_PAGE_BYTES {
+        return Err(AppError::Other("OP.GG page exceeds size limit".into()));
+    }
+
+    Ok(html)
 }

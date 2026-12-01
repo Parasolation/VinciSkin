@@ -47,6 +47,7 @@ impl Bridge {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Payload {
+    queue_id: Option<u32>,
     champion_id: u32,
     skin_id: u32,
     #[serde(default)]
@@ -171,6 +172,7 @@ fn serve(
     if let Ok(payload) = serde_json::from_slice::<Payload>(&body) {
         let in_select = payload.in_select.unwrap_or(payload.champion_id != 0);
         *state.lock() = in_select.then_some(Selection {
+            queue_id: payload.queue_id,
             enemies: payload.enemies,
             champion_id: payload.champion_id,
             skin_id: payload.skin_id,

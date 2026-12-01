@@ -54,6 +54,8 @@ pub struct AutoStatus {
     pub running: bool,
     /// The champion the client's champ-select shows, so the page can follow it.
     pub current_champion: Option<u32>,
+    /// Matchmaking queue for the current draft.
+    pub queue_id: Option<u32>,
     /// Revealed opponents in the current draft.
     pub enemies: [u32; 5],
     /// The last skin it applied, while one is still what the client shows.
@@ -197,12 +199,16 @@ fn tick(
 
     let (selection, in_game) = match lcu::endpoint(&config) {
         Some(endpoint) => {
-            let phase = lcu::gameflow_phase(endpoint.clone());
+            let (phase, queue) = lcu::gameflow(endpoint.clone());
             let in_game = matches!(
                 phase.as_deref(),
                 Some("GameStart" | "InProgress" | "Reconnect")
             );
-            (lcu::selection(endpoint), in_game)
+            let draft = lcu::selection(endpoint).map(|mut draft| {
+                draft.queue_id = draft.queue_id.or(queue);
+                draft
+            });
+            (draft, in_game)
         }
         None => (bridge.and_then(|state| *state.lock()), false),
     };
@@ -211,6 +217,7 @@ fn tick(
     let champion = draft.map(|pick| pick.champion_id).filter(|&id| id != 0);
     set(status, |s| {
         s.current_champion = champion;
+        s.queue_id = draft.and_then(|pick| pick.queue_id);
         s.enemies = draft.map(|pick| pick.enemies).unwrap_or_default();
     });
     crate::cn_overlay::sync(app_handle, draft.is_some());

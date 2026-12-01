@@ -121,14 +121,7 @@ function RuneTree({
           <RuneRow key={index} row={row} />
         ))}
         {!!shards?.length && (
-          <div
-            role="group"
-            aria-label={m.cn_draft_shards_label()}
-            className="flex flex-wrap items-end justify-center gap-1.5"
-          >
-            <span className="self-center text-fine text-surface-400">
-              {m.cn_draft_shards_label()}
-            </span>
+          <div role="group" aria-label={m.cn_draft_shards_label()} className="w-full">
             <RuneRow row={shards} shards />
           </div>
         )}

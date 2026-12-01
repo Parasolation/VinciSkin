@@ -17,7 +17,7 @@ export function guideUrl(
   return `https://op.gg/zh-cn/lol/champions/${encodeURIComponent(slug)}/${page}/${lane}?region=global&tier=emerald_plus&type=ranked${opponent ? "&target_champion=" + encodeURIComponent(opponent) : ""}`;
 }
 
-function icon(img: HTMLImageElement): GuideIcon {
+export function guideIcon(img: HTMLImageElement): GuideIcon {
   const src = img.getAttribute("src") ?? "";
   return {
     name: img.alt.trim(),
@@ -40,7 +40,7 @@ function runeRows(tree?: Element) {
       const games = rates[1]?.nextElementSibling?.textContent.trim().match(/^[\d,]+$/)?.[0];
 
       return {
-        ...icon(img),
+        ...guideIcon(img),
         selected: img.classList.contains("opacity-100"),
         winRate: percent(rates[0]),
         pickRate: percent(rates[1]),
@@ -60,12 +60,14 @@ function opponents(page: DocumentFragment, heading: string) {
       const img = link.querySelector("img");
       const rate = link.querySelector("strong")?.textContent.trim();
       const games = link.querySelector("span > span")?.textContent.trim();
-      return img?.alt && rate && /^\d+(\.\d+)?%$/.test(rate) ? [{ ...icon(img), rate, games }] : [];
+      return img?.alt && rate && /^\d+(\.\d+)?%$/.test(rate)
+        ? [{ ...guideIcon(img), rate, games }]
+        : [];
     },
   );
 }
 
-function readPage(html: string, url: string) {
+export function readPage(html: string, url: string) {
   const template = document.createElement("template");
   template.innerHTML = html;
   const page = template.content;
@@ -88,7 +90,7 @@ export function parseCounterTable(html: string, slug: string, lane: DraftLane) {
     const img = row.querySelector<HTMLImageElement>('img[src*="/champion/"]');
     const alias =
       img &&
-      icon(img)
+      guideIcon(img)
         .src?.match(/\/champion\/([a-z0-9]+)\.png/i)?.[1]
         ?.toLowerCase();
     const rate = row.querySelector("strong")?.textContent.trim();
@@ -133,7 +135,7 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
       row?.querySelectorAll<HTMLImageElement>('td:first-child img[src*="/item/"]') ?? [],
       (img) => {
         const text = img.parentElement?.parentElement?.textContent.trim() ?? "";
-        return { ...icon(img), count: /^\d+$/.test(text) ? Number(text) : 1 };
+        return { ...guideIcon(img), count: /^\d+$/.test(text) ? Number(text) : 1 };
       },
     );
     return {
@@ -160,7 +162,7 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
     .flatMap((row) => {
       const icons = Array.from(
         row.querySelectorAll<HTMLImageElement>('td:first-child img[src*="/spell/"]'),
-        icon,
+        guideIcon,
       );
       if (icons.length !== 2) return [];
       const key = icons
@@ -180,7 +182,7 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
   const skillIcons = new Map(
     Array.from(skillCell?.querySelectorAll<HTMLImageElement>("img") ?? [], (img) => [
       img.parentElement?.querySelector("strong")?.textContent.trim(),
-      icon(img),
+      guideIcon(img),
     ]),
   );
   const opening = Array.from(skillCell?.querySelectorAll('span > strong[translate="no"]') ?? [])
@@ -195,7 +197,7 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
   );
   const paths = Array.from(
     button?.querySelectorAll<HTMLImageElement>('img[src*="/perkStyle/"]') ?? [],
-    icon,
+    guideIcon,
   );
   const keystoneImage = button?.querySelector<HTMLImageElement>('img[src*="/perk/"]');
   const rates = button?.querySelectorAll("strong");
@@ -213,7 +215,7 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
 
   const visibleRunes = {
     paths,
-    keystone: keystoneImage ? icon(keystoneImage) : null,
+    keystone: keystoneImage ? guideIcon(keystoneImage) : null,
     primary,
     secondary: runeRows(trees[1]),
     shards: runeRows(trees[2]),

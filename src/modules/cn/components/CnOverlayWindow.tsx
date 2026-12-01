@@ -9,8 +9,10 @@ import { api, type CnSkin } from "@/lib/tauri";
 
 import { useApplyCnSkin, useCnHeroes, useCnHeroSkins, useHeroSwap, useRestoreCnSkin } from "../api";
 import { cnQueries } from "../api/queries";
-import { qualityLabel, skinCards } from "../skins";
+import { isMayhemQueue } from "../mayhemGuide";
+import { skinCards } from "../skins";
 import { CnDraftGuide } from "./CnDraftGuide";
+import { CnMayhemGuide } from "./CnMayhemGuide";
 
 const EMPTY_ENEMIES = [0, 0, 0, 0, 0];
 const APPLY_DEBOUNCE_MS = 450;
@@ -232,12 +234,11 @@ export function CnOverlayWindow() {
           >
             {hero ? hero.name : m.cn_overlay_waiting_label()}
           </div>
-          <div data-tauri-drag-region className="truncate text-[11px] text-[#a09b8c]">
-            {!hero
-              ? m.cn_draft_prepare_hint()
-              : (statusText ??
-                (appliedSkinId ? m.cn_overlay_custom_label() : m.cn_overlay_choose_hint()))}
-          </div>
+          {statusText && (
+            <div role="status" className="truncate text-[11px] text-[#a09b8c]">
+              {statusText}
+            </div>
+          )}
         </div>
 
         {hero && (
@@ -314,7 +315,7 @@ export function CnOverlayWindow() {
                   <button
                     type="button"
                     onClick={() => scheduleApply(activeCard?.skin ?? previewEntry)}
-                    title={m.cn_overlay_apply_action()}
+                    aria-label={m.cn_overlay_apply_action()}
                     className={`relative aspect-[308/560] w-[min(100%,55cqh)] shrink-0 cursor-pointer overflow-hidden rounded-md border bg-[#091428] text-left shadow-xl transition ${
                       appliedSkinId === activeCard?.skin.skinId ||
                       activeCard?.chromas.some((c) => c.skinId === appliedSkinId)
@@ -337,20 +338,6 @@ export function CnOverlayWindow() {
                     <div className="absolute inset-x-2.5 bottom-2">
                       <div className="truncate text-xs font-semibold text-[#f0e6d2] drop-shadow">
                         {previewEntry.name}
-                      </div>
-                      <div className="flex items-center justify-between gap-1 text-[11px]">
-                        <span className="text-[#c8aa6e]">
-                          {previewEntry.isBase
-                            ? m.cn_overlay_base_label()
-                            : qualityLabel(previewEntry.quality)}
-                        </span>
-                        <span className="text-[#a09b8c]">
-                          {appliedSkinId !== null &&
-                          (appliedSkinId === activeCard?.skin.skinId ||
-                            activeCard?.chromas.some((c) => c.skinId === appliedSkinId))
-                            ? m.cn_overlay_active_label()
-                            : m.cn_overlay_cover_hint()}
-                        </span>
                       </div>
                     </div>
                   </button>
@@ -479,14 +466,18 @@ export function CnOverlayWindow() {
             </div>
           )}
         </div>
-        <CnDraftGuide
-          hasSkinColumn
-          own={hero}
-          heroes={heroes.data?.heroes ?? []}
-          enemies={draft?.enemies ?? EMPTY_ENEMIES}
-          rosterFailed={heroes.isError}
-          retryRoster={() => void heroes.refetch()}
-        />
+        {isMayhemQueue(draft?.queueId) ? (
+          <CnMayhemGuide key={championId} own={hero} />
+        ) : (
+          <CnDraftGuide
+            hasSkinColumn
+            own={hero}
+            heroes={heroes.data?.heroes ?? []}
+            enemies={draft?.enemies ?? EMPTY_ENEMIES}
+            rosterFailed={heroes.isError}
+            retryRoster={() => void heroes.refetch()}
+          />
+        )}
       </main>
     </div>
   );
