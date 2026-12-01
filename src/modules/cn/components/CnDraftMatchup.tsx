@@ -10,9 +10,23 @@ import { ChampionFace } from "./CnDraftPool";
 import { ItemCard, RuneCard } from "./CnGuideCards";
 import { CnOpeningCard } from "./CnOpeningCard";
 
-function GeneralItems({ slug, lane }: { slug: string; lane: DraftLane }) {
+function GeneralItems({
+  slug,
+  lane,
+  showOpening = false,
+}: {
+  slug: string;
+  lane: DraftLane;
+  showOpening?: boolean;
+}) {
   const query = useQuery(cnQueries.draftGuide(slug, lane));
-  if (query.data) return <ItemCard guide={query.data} general />;
+  if (query.data)
+    return (
+      <>
+        <ItemCard guide={query.data} general />
+        {showOpening && <CnOpeningCard guide={query.data} />}
+      </>
+    );
   if (query.isError)
     return (
       <div role="status" className="flex flex-wrap items-center gap-2 text-xs">
@@ -56,7 +70,7 @@ export function CnDraftMatchup({
     return (
       <div className="space-y-2">
         <p className="text-xs text-surface-400">{m.cn_draft_target_hint()}</p>
-        <GeneralItems slug={slug} lane={lane} />
+        <GeneralItems slug={slug} lane={lane} showOpening={showOpening} />
       </div>
     );
 
@@ -124,7 +138,7 @@ export function CnDraftMatchup({
         </>
       ) : matchup.isError ? (
         <div className="space-y-2">
-          <GeneralItems slug={slug} lane={lane} />
+          <GeneralItems slug={slug} lane={lane} showOpening />
           <p>{m.cn_draft_unavailable_hint()}</p>
           <Button size="xs" onClick={() => void matchup.refetch()}>
             {m.cn_draft_retry_action()}

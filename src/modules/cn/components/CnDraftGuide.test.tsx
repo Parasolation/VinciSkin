@@ -104,7 +104,9 @@ it("inspects individual runes and clears the detail when the guide changes", () 
     );
 
   const view = render(<RuneCard guide={page("Comet")} />);
+  expect(screen.queryByText("Individual rune")).toBeNull();
   fireEvent.focus(screen.getByRole("button", { name: "Other" }));
+  expect(screen.getByText(/Individual rune/)).toBeVisible();
   expect(screen.getByText("54%")).toBeInTheDocument();
   expect(screen.getByText("8%")).toBeInTheDocument();
   expect(screen.getByText(/25 games/)).toBeInTheDocument();
@@ -120,6 +122,8 @@ it("keeps a single local opening setup below the skin picker while the target ch
   fireEvent.click(screen.getByRole("button", { name: "Teemo" }));
   await within(footer).findByText("boots-malphite-teemo");
   expect(screen.getAllByRole("heading", { name: "Levels 1–3" })).toHaveLength(1);
+  expect(screen.getAllByRole("heading", { name: "Boots" })).toHaveLength(1);
+  expect(document.querySelector("aside details")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Champion pool" }));
   expect(within(footer).getByText("boots-malphite-teemo")).toBeInTheDocument();
 });
@@ -223,9 +227,15 @@ it("lists the first three builds and keeps them visible when the rune page chang
   expect(table.getByAltText("Helm")).toBeVisible();
   expect(table.queryByAltText("Cloak")).toBeNull();
   expect(within(table.getAllByRole("row")[2]).getByText("48%")).toBeVisible();
-  expect(screen.getByRole("heading", { name: "Comet" })).toBeVisible();
+  expect(screen.getByRole("button", { name: /Comet.*80.00%/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   fireEvent.click(screen.getByRole("button", { name: /Grasp.*40.00%/ }));
-  expect(screen.getByRole("heading", { name: "Grasp" })).toBeVisible();
+  expect(screen.getByRole("button", { name: /Grasp.*40.00%/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(screen.getByText("60.00%")).toBeVisible();
   expect(screen.getByAltText("Shard1")).toBeVisible();
   expect(screen.queryByAltText("Shard0")).toBeNull();

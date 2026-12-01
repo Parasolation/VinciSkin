@@ -93,3 +93,23 @@ describe("OP.GG draft guide", () => {
     ).toThrow();
   });
 });
+
+it("reads two distinct summoner spell pairs from all tables with their own pick rates", () => {
+  const row = (a: string, b: string, rate: string) =>
+    `<tr><td><img alt="${a}" src="${cdn}/spell/${a}.png"><img alt="${b}" src="${cdn}/spell/${b}.png"></td><td><strong>${rate}</strong></td></tr>`;
+  const table = (rows: string) =>
+    "<table><caption>SummonerSpells Table</caption><tbody>" + rows + "</tbody></table>";
+  const base = canonical + matchup("优势对抗", "Enemy", "55%");
+  const first = row("Flash", "Teleport", "73.88%");
+  const second = row("Flash", "Ignite", "24.21%");
+  const result = parseDraftGuide(
+    base + table(first) + table(row("Teleport", "Flash", "73.88%") + second),
+    "aatrox",
+    "top",
+  );
+  expect(result.spells.map((pair) => [pair.icons.map((i) => i.name), pair.pickRate])).toEqual([
+    [["Flash", "Teleport"], "73.88%"],
+    [["Flash", "Ignite"], "24.21%"],
+  ]);
+  expect(parseDraftGuide(base + table(first), "aatrox", "top").spells).toHaveLength(1);
+});

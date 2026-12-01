@@ -1,5 +1,5 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { m } from "@/i18n";
 
@@ -132,28 +132,57 @@ export function RuneCard({ guide }: { guide: Guide }) {
   const page = guide.runePages[index] ?? guide.runePages[0];
   return (
     <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
-      {guide.runePages.length > 1 && (
+      {guide.runePages.some((entry) => entry.primary.length) && (
         <div
           role="group"
           aria-label={m.cn_draft_runes_title()}
-          title={m.cn_draft_pickrate_label()}
           className="flex flex-wrap gap-1 border-b border-surface-veil px-1.5 py-1"
         >
-          {guide.runePages.map((entry, i) => (
-            <button
-              type="button"
-              key={i}
-              aria-pressed={i === index}
-              onClick={() => setChoice({ guide, index: i })}
-              className={planButton}
-            >
-              {entry.keystone && (
-                <GuideImage entry={entry.keystone} className="size-6 rounded-full" />
-              )}
-              {entry.keystone?.name}{" "}
-              <span className="font-medium tabular-nums">{entry.runePickRate}</span>
-            </button>
-          ))}
+          {guide.runePages.map((entry, i) => {
+            const stone = entry.keystone ?? entry.primary[0]?.find((option) => option.selected);
+            const content = (
+              <>
+                {stone && <GuideImage entry={stone} className="size-7 shrink-0 rounded-full" />}
+                <span className="min-w-0 text-left leading-tight">
+                  <strong className="block text-xs">
+                    {stone?.name ?? m.cn_draft_runes_title()}
+                  </strong>
+                  <span className="block text-fine text-surface-300">
+                    {entry.runePickRate && m.cn_draft_page_pick({ rate: entry.runePickRate })}
+                  </span>
+                  <span className="flex flex-wrap gap-x-1 text-fine text-surface-400">
+                    {entry.runeWinRate && (
+                      <span>
+                        {m.cn_draft_winrate_label()}{" "}
+                        <b className="font-medium">{entry.runeWinRate}</b>
+                      </span>
+                    )}
+                    {entry.runeGames && (
+                      <span>· {m.cn_draft_games_label({ count: entry.runeGames })}</span>
+                    )}
+                  </span>
+                </span>
+              </>
+            );
+            if (guide.runePages.length === 1)
+              return (
+                <div key={i} className="flex items-center gap-2 px-1 py-1">
+                  {content}
+                </div>
+              );
+            return (
+              <button
+                type="button"
+                key={i}
+                aria-pressed={i === index}
+                onClick={() => setChoice({ guide, index: i })}
+                title={entry.paths.map((path) => path.name).join(" / ")}
+                className={planButton}
+              >
+                {content}
+              </button>
+            );
+          })}
         </div>
       )}
       {page && <RunePageContents guide={page} />}
@@ -162,48 +191,16 @@ export function RuneCard({ guide }: { guide: Guide }) {
 }
 
 const planButton =
-  "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-surface-veil bg-surface-900 px-2 py-1 text-xs text-surface-300 hover:border-accent-400 focus-visible:outline-accent-400 aria-pressed:border-accent-400 aria-pressed:bg-accent-500/10 aria-pressed:text-surface-100";
+  "inline-flex flex-1 items-center justify-start gap-1.5 rounded-md border border-surface-veil bg-surface-900 px-2 py-1 text-xs text-surface-300 hover:border-accent-400 focus-visible:outline-accent-400 aria-pressed:border-accent-400 aria-pressed:bg-accent-500/10 aria-pressed:text-surface-100";
 
 function RunePageContents({ guide }: { guide: RunePage }) {
   const [inspection, setInspection] = useState<{ guide: RunePage; rune: Rune } | null>(null);
-  const rune =
-    inspection?.guide === guide
-      ? inspection.rune
-      : guide.primary[0]?.find((option) => option.selected);
+  const rune = inspection?.guide === guide ? inspection.rune : undefined;
   const shards = guide.shards.flatMap((row) => row.filter((option) => option.selected));
   const inspect = (option: Rune) => setInspection({ guide, rune: option });
 
   return (
     <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-veil px-2 py-1.5">
-        <div className="flex items-center gap-2">
-          {guide.keystone && (
-            <GuideImage entry={guide.keystone} className="size-10 rounded-full bg-surface-950" />
-          )}
-          <div>
-            <h3 className="font-semibold text-surface-100">
-              {guide.keystone?.name ?? m.cn_draft_runes_title()}
-            </h3>
-            <p className="text-fine text-surface-400">
-              {m.cn_draft_runes_title()}
-              {guide.runeGames && <> · {m.cn_draft_games_label({ count: guide.runeGames })}</>}
-            </p>
-          </div>
-        </div>
-        {shards.length > 0 && (
-          <div
-            role="group"
-            aria-label={m.cn_draft_shards_label()}
-            className="flex flex-col items-center gap-1"
-          >
-            <RuneRow row={shards} onInspect={inspect} shards />
-            <span className="text-fine leading-none text-surface-400">
-              {m.cn_draft_shards_label()}
-            </span>
-          </div>
-        )}
-        <RuneRates pickRate={guide.runePickRate} winRate={guide.runeWinRate} />
-      </header>
       {guide.primary.length > 0 && (
         <>
           <div className="grid gap-2 px-2 py-2 @[330px]:grid-cols-[1.15fr_1fr]">
@@ -213,16 +210,31 @@ function RunePageContents({ guide }: { guide: RunePage }) {
               path={guide.paths[0]}
               onInspect={inspect}
             />
-            {guide.secondary.length > 0 && (
-              <RuneTree
-                rows={guide.secondary}
-                label={m.cn_draft_secondary_label()}
-                path={guide.paths[1]}
-                onInspect={inspect}
-              />
-            )}
+            <div className="min-w-0">
+              {guide.secondary.length > 0 && (
+                <RuneTree
+                  rows={guide.secondary}
+                  label={m.cn_draft_secondary_label()}
+                  path={guide.paths[1]}
+                  onInspect={inspect}
+                />
+              )}
+              {shards.length > 0 && (
+                <div
+                  role="group"
+                  aria-label={m.cn_draft_shards_label()}
+                  className="mt-2 flex flex-wrap items-center justify-center gap-2"
+                >
+                  <span className="text-fine text-surface-400">{m.cn_draft_shards_label()}</span>
+                  <RuneRow row={shards} onInspect={inspect} shards />
+                </div>
+              )}
+            </div>
           </div>
           <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-2 py-1.5">
+            {!rune && (
+              <span className="text-fine text-surface-400">{m.cn_draft_rune_inspect()}</span>
+            )}
             {rune && (
               <>
                 <div className="flex items-center gap-2">
@@ -230,8 +242,8 @@ function RunePageContents({ guide }: { guide: RunePage }) {
                   <div>
                     <strong className="block text-xs text-surface-100">{rune.name}</strong>
                     <span className="text-fine text-surface-400">
-                      {rune.games && <>{m.cn_draft_games_label({ count: rune.games })} · </>}
-                      {m.cn_draft_rune_inspect()}
+                      {m.cn_draft_single_rune()}
+                      {rune.games && <> · {m.cn_draft_games_label({ count: rune.games })}</>}
                     </span>
                   </div>
                 </div>
@@ -246,7 +258,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
   );
 }
 
-/** The core purchase order, with starting items and boots available in the breakdown. */
+/** The first three core purchase orders and the rates for each route. */
 export function ItemCard({ guide, general = false }: { guide: Guide; general?: boolean }) {
   const builds = guide.builds.slice(0, 3);
   const title = general ? m.cn_draft_general_items() : m.cn_draft_build_title();
@@ -306,40 +318,6 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
           )}
         </tbody>
       </table>
-      <details className="border-t border-surface-veil">
-        <summary className="cursor-pointer px-3 py-1 text-xs text-surface-300 hover:text-surface-100">
-          {m.cn_draft_starter_label()} · {m.cn_draft_boots_label()}
-        </summary>
-        {(
-          [
-            [m.cn_draft_starter_label(), guide.starter],
-            [m.cn_draft_boots_label(), guide.boots],
-          ] as const
-        ).map(([label, group]) => (
-          <div key={label} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
-            <span className="text-xs text-surface-400">{label}</span>
-            {group.icons.map((item, i) => (
-              <span key={i} className="relative">
-                <GuideImage entry={item} className="size-7 rounded-sm" />
-                {item.count > 1 && (
-                  <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none">
-                    ×{item.count}
-                  </b>
-                )}
-              </span>
-            ))}
-            {!group.icons.length && <span className="text-fine">{m.cn_draft_empty_hint()}</span>}
-            <span className="ml-auto text-fine text-surface-400">
-              {group.pickRate && m.cn_draft_pick_label({ rate: group.pickRate })}
-            </span>
-            {group.winRate && (
-              <span className="text-fine text-surface-300">
-                {m.cn_draft_winrate_label()} {group.winRate}
-              </span>
-            )}
-          </div>
-        ))}
-      </details>
     </section>
   );
 }
@@ -388,15 +366,18 @@ export function CnGuideCards({
   guide,
   name,
   opponent,
+  opening,
 }: {
   guide: Guide;
   name: string;
   opponent: boolean;
+  opening?: ReactNode;
 }) {
   const matchups = <Matchups guide={guide} name={name} />;
   return (
     <div className="@container space-y-1">
       <ItemCard guide={guide} />
+      {opening}
       {opponent && matchups}
       <RuneCard guide={guide} />
       {!opponent && matchups}

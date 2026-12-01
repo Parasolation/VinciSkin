@@ -12,7 +12,7 @@ import { type DraftLane, guideUrl, lanes } from "../draftGuide";
 import { CnDraftMatchup } from "./CnDraftMatchup";
 import { CnDraftPool } from "./CnDraftPool";
 import { CnGuideCards } from "./CnGuideCards";
-import { CnOpeningFooter } from "./CnOpeningCard";
+import { CnOpeningCard, CnOpeningFooter } from "./CnOpeningCard";
 
 const tabs = [
   { id: "guide", icon: BookOpenIcon, label: m.cn_draft_tab_guide },
@@ -211,7 +211,12 @@ export function CnDraftGuide({
           ) : !subject ? (
             <p role="status">{m.cn_draft_waiting_hint()}</p>
           ) : query.data ? (
-            <CnGuideCards guide={query.data} name={subject.name} opponent={subject !== own} />
+            <CnGuideCards
+              guide={query.data}
+              name={subject.name}
+              opponent={subject !== own}
+              opening={(!dockOpening || subject !== own) && <CnOpeningCard guide={query.data} />}
+            />
           ) : query.isError ? (
             <div role="status">
               <p>{m.cn_draft_unavailable_hint()}</p>

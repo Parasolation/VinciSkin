@@ -151,11 +151,31 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
     tables
       .find((t) => t.querySelector("caption")?.textContent === caption)
       ?.querySelector("tbody tr td");
-  const spells = Array.from(
-    firstCell("SummonerSpells Table")?.querySelectorAll<HTMLImageElement>('img[src*="/spell/"]') ??
-      [],
-    icon,
-  );
+  const spellPairs = new Set<string>();
+  const spells = tables
+    .filter(
+      (table) => table.querySelector("caption")?.textContent.trim() === "SummonerSpells Table",
+    )
+    .flatMap((table) => Array.from(table.querySelectorAll("tbody tr")))
+    .flatMap((row) => {
+      const icons = Array.from(
+        row.querySelectorAll<HTMLImageElement>('td:first-child img[src*="/spell/"]'),
+        icon,
+      );
+      if (icons.length !== 2) return [];
+      const key = icons
+        .map((spell) => spell.src?.split("?")[0] ?? spell.name)
+        .sort()
+        .join("|");
+      if (spellPairs.has(key)) return [];
+      spellPairs.add(key);
+      const pickRate = row
+        .querySelector("td:nth-child(2) strong")
+        ?.textContent.trim()
+        .match(/^\d+(?:\.\d+)?%$/)?.[0];
+      return [{ icons, pickRate }];
+    })
+    .slice(0, 2);
   const skillCell = firstCell("SkillOrder Table");
   const skillIcons = new Map(
     Array.from(skillCell?.querySelectorAll<HTMLImageElement>("img") ?? [], (img) => [

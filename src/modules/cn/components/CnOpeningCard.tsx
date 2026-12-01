@@ -18,49 +18,92 @@ function OpeningGroup({ label, children }: { label: string; children: ReactNode 
   );
 }
 
+function gearHint(name: string, build: ReturnType<typeof parseDraftGuide>["starter"]) {
+  return [
+    name,
+    build.pickRate && m.cn_draft_pick_label({ rate: build.pickRate }),
+    build.winRate && m.cn_draft_winrate_label() + " " + build.winRate,
+    build.games && m.cn_draft_games_label({ count: build.games }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /** The local champion's first purchases and pre-game choices for a lane matchup. */
 export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGuide> }) {
   const boots = guide.boots.icons[0];
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.13fr)] gap-x-2 gap-y-2 rounded-md bg-surface-800 px-2 py-1.5 text-surface-100 @[306px]:grid-cols-[1fr_1.4fr_1fr_0.8fr]">
-      <OpeningGroup label={m.cn_draft_spells()}>
-        {guide.spells.map((spell) => (
-          <GuideImage key={spell.name} entry={spell} className="size-6 rounded-sm" />
-        ))}
-        {!guide.spells.length && "—"}
-      </OpeningGroup>
-      <OpeningGroup label={m.cn_draft_opening()}>
-        {guide.opening.map((skill, i) => (
-          <span
-            key={i}
-            className="relative grid size-6 place-items-center rounded-sm bg-surface-700"
-          >
-            {skill.icon && <GuideImage entry={skill.icon} className="size-6 rounded-sm" />}
-            <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none text-surface-50">
-              {skill.key}
-            </b>
-          </span>
-        ))}
-        {!guide.opening.length && "—"}
-      </OpeningGroup>
-      <OpeningGroup label={m.cn_draft_starter_label()}>
-        {guide.starter.icons.map((item, i) => (
-          <span key={i} className="relative">
-            <GuideImage entry={item} className="size-6 rounded-sm" />
-            {item.count > 1 && (
+    <div className="rounded-md bg-surface-800 px-2 py-1.5 text-surface-100">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-surface-veil pb-1.5">
+        <h4 className="text-fine font-medium text-surface-300">{m.cn_draft_spell_pickrate()}</h4>
+        <ul
+          aria-label={m.cn_draft_spells()}
+          className="flex flex-wrap items-center gap-x-2 gap-y-1"
+        >
+          {guide.spells.map((pair, i) => (
+            <li key={i} className="flex items-center gap-1">
+              <span className="flex gap-px">
+                {pair.icons.map((spell, j) => (
+                  <GuideImage key={j} entry={spell} className="size-5 rounded-sm" />
+                ))}
+              </span>
+              <span
+                title={m.cn_draft_pickrate_label()}
+                className="text-xs font-semibold tabular-nums"
+              >
+                {pair.pickRate ?? "—"}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {!guide.spells.length && <span className="text-xs">—</span>}
+      </div>
+      <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-1.5 pt-1.5">
+        <OpeningGroup label={m.cn_draft_opening()}>
+          {guide.opening.map((skill, i) => (
+            <span
+              key={i}
+              className="relative grid size-6 place-items-center rounded-sm bg-surface-700"
+            >
+              {skill.icon && <GuideImage entry={skill.icon} className="size-6 rounded-sm" />}
               <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none text-surface-50">
-                ×{item.count}
+                {skill.key}
               </b>
-            )}
-          </span>
-        ))}
-        {!guide.starter.icons.length && "—"}
-      </OpeningGroup>
-      <OpeningGroup label={m.cn_draft_boots_label()}>
-        {boots && <GuideImage entry={boots} className="size-6 rounded-sm" />}
-        {boots && <span className="min-w-0 flex-1 text-xs @[306px]:sr-only">{boots.name}</span>}
-        {!boots && "—"}
-      </OpeningGroup>
+            </span>
+          ))}
+          {!guide.opening.length && "—"}
+        </OpeningGroup>
+        <OpeningGroup label={m.cn_draft_starter_label()}>
+          {guide.starter.icons.map((item, i) => (
+            <span key={i} className="relative">
+              <GuideImage
+                entry={item}
+                hint={gearHint(item.name, guide.starter)}
+                className="size-6 rounded-sm"
+              />
+              {item.count > 1 && (
+                <b className="absolute right-0 bottom-0 rounded-sm bg-surface-950 px-0.5 text-fine leading-none text-surface-50">
+                  ×{item.count}
+                </b>
+              )}
+            </span>
+          ))}
+          {!guide.starter.icons.length && "—"}
+        </OpeningGroup>
+        <OpeningGroup label={m.cn_draft_boots_label()}>
+          {boots && (
+            <GuideImage
+              entry={boots}
+              hint={gearHint(boots.name, guide.boots)}
+              className="size-6 rounded-sm"
+            />
+          )}
+          {boots && (
+            <span className="min-w-0 flex-1 text-xs max-[550px]:sr-only">{boots.name}</span>
+          )}
+          {!boots && "—"}
+        </OpeningGroup>
+      </div>
     </div>
   );
 }
