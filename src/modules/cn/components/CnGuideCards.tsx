@@ -1,4 +1,4 @@
-import { CaretRightIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, ImageIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
 
 import { TooltipPrimitives as Tooltip } from "@/components/Tooltip";
@@ -12,10 +12,12 @@ export function GuideImage({
   entry,
   className,
   hint = entry.name,
+  iconOnly = false,
 }: {
   entry: GuideIcon;
   className: string;
   hint?: string;
+  iconOnly?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   return entry.src && entry.src !== failed ? (
@@ -30,10 +32,12 @@ export function GuideImage({
     />
   ) : (
     <span
+      role={iconOnly ? "img" : undefined}
+      aria-label={iconOnly ? entry.name : undefined}
       title={hint}
       className={`inline-grid place-items-center overflow-hidden bg-surface-700 text-center text-fine ${className}`}
     >
-      {entry.name}
+      {iconOnly ? <ImageIcon aria-hidden className="size-4 text-surface-400" /> : entry.name}
     </span>
   );
 }
