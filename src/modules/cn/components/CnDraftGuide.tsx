@@ -158,7 +158,7 @@ export function CnDraftGuide({
         </nav>
         <div
           key={tab + lane + (tab === "guide" ? slug : "")}
-          className={`min-h-0 flex-1 overflow-y-auto px-2 py-1.5 ${tab === "pair" ? "flex flex-col gap-1 [&>*]:shrink-0" : "space-y-1"}`}
+          className={`min-h-0 flex-1 overflow-y-auto px-2 pt-1.5 pb-1 ${tab === "pair" ? "flex flex-col gap-1 [&>*]:shrink-0" : "space-y-1"}`}
         >
           {tab === "guide" && !!subject && (
             <div className="flex flex-wrap items-baseline justify-between gap-1">

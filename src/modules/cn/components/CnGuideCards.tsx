@@ -84,23 +84,37 @@ function RuneTree({
   label,
   path,
   onInspect,
+  shards,
 }: {
   rows: Rune[][];
   label: string;
   path?: GuideIcon;
+  shards?: Rune[];
   onInspect: (rune: Rune) => void;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-col">
       <h4 className="mb-1.5 flex items-center gap-1.5 text-xs text-surface-400">
         {path && <GuideImage entry={path} className="size-5 object-contain" />}
         {path && <b className="text-sm text-surface-100">{path.name}</b>}
         {label}
       </h4>
-      <div className="grid gap-2 rounded-md bg-surface-900 px-1 py-2">
+      <div className="flex grow flex-col justify-between gap-2 rounded-md bg-surface-900 px-1 pt-2 pb-1">
         {rows.map((row, index) => (
           <RuneRow key={index} row={row} onInspect={onInspect} />
         ))}
+        {!!shards?.length && (
+          <div
+            role="group"
+            aria-label={m.cn_draft_shards_label()}
+            className="flex flex-wrap items-end justify-center gap-1.5"
+          >
+            <span className="self-center text-fine text-surface-400">
+              {m.cn_draft_shards_label()}
+            </span>
+            <RuneRow row={shards} onInspect={onInspect} shards />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -131,7 +145,7 @@ export function RuneCard({ guide }: { guide: Guide }) {
   const index = choice?.guide === guide ? choice.index : 0;
   const page = guide.runePages[index] ?? guide.runePages[0];
   return (
-    <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
+    <section className="@container flex grow-[4] flex-col overflow-hidden rounded-md bg-surface-800">
       {guide.runePages.some((entry) => entry.primary.length) && (
         <div
           role="group"
@@ -203,35 +217,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
     <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
       {guide.primary.length > 0 && (
         <>
-          <div className="grid gap-2 px-2 py-2 @[330px]:grid-cols-[1.15fr_1fr]">
-            <RuneTree
-              rows={guide.primary}
-              label={m.cn_draft_primary_label()}
-              path={guide.paths[0]}
-              onInspect={inspect}
-            />
-            <div className="min-w-0">
-              {guide.secondary.length > 0 && (
-                <RuneTree
-                  rows={guide.secondary}
-                  label={m.cn_draft_secondary_label()}
-                  path={guide.paths[1]}
-                  onInspect={inspect}
-                />
-              )}
-              {shards.length > 0 && (
-                <div
-                  role="group"
-                  aria-label={m.cn_draft_shards_label()}
-                  className="mt-2 flex flex-wrap items-center justify-center gap-2"
-                >
-                  <span className="text-fine text-surface-400">{m.cn_draft_shards_label()}</span>
-                  <RuneRow row={shards} onInspect={inspect} shards />
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-2 py-1.5">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-surface-veil bg-surface-800 px-2 py-1.5">
             {!rune && (
               <span className="text-fine text-surface-400">{m.cn_draft_rune_inspect()}</span>
             )}
@@ -251,6 +237,23 @@ function RunePageContents({ guide }: { guide: RunePage }) {
               </>
             )}
           </div>
+          <div className="grid grow gap-2 px-2 pt-2 @[330px]:grid-cols-[1.15fr_1fr]">
+            <RuneTree
+              rows={guide.primary}
+              label={m.cn_draft_primary_label()}
+              path={guide.paths[0]}
+              onInspect={inspect}
+            />
+            {(guide.secondary.length > 0 || shards.length > 0) && (
+              <RuneTree
+                rows={guide.secondary}
+                label={m.cn_draft_secondary_label()}
+                path={guide.paths[1]}
+                onInspect={inspect}
+                shards={shards}
+              />
+            )}
+          </div>
         </>
       )}
       {guide.primary.length === 0 && <p className="p-2">{m.cn_draft_empty_hint()}</p>}
@@ -265,9 +268,9 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
   return (
     <section
       aria-label={title}
-      className="overflow-hidden rounded-md border border-surface-veil bg-surface-800"
+      className="flex grow-[2] flex-col overflow-hidden rounded-md border border-surface-veil bg-surface-800"
     >
-      <table aria-label={title} className="w-full table-fixed border-collapse text-left">
+      <table aria-label={title} className="w-full grow table-fixed border-collapse text-left">
         <thead className="bg-surface-700 text-fine text-surface-300">
           <tr>
             <th scope="col" className="px-2 py-1 text-xs font-semibold text-surface-100">

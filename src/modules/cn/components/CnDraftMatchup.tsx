@@ -78,7 +78,7 @@ export function CnDraftMatchup({
   const guide = matchup.data;
   return (
     <div className="@container flex grow flex-col gap-1 [&>*]:shrink-0">
-      <section className="overflow-hidden rounded-md border border-surface-veil bg-surface-800">
+      <section className="flex grow flex-col overflow-hidden rounded-md border border-surface-veil bg-surface-800">
         <div className="flex items-center justify-between gap-2 bg-surface-700 px-2 py-1 text-fine text-surface-300">
           <span>
             {m.cn_draft_filter_label()} {guide?.patch ?? counters.data?.patch}
@@ -87,7 +87,7 @@ export function CnDraftMatchup({
             {m.cn_draft_pair_source()}
           </ExternalLink>
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-2 py-1.5">
+        <div className="grid grow grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-2 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <ChampionFace hero={own} size="size-8" />
             <b className="truncate text-xs">{own.name}</b>

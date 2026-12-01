@@ -33,8 +33,8 @@ function gearHint(name: string, build: ReturnType<typeof parseDraftGuide>["start
 export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGuide> }) {
   const boots = guide.boots.icons[0];
   return (
-    <div className="rounded-md bg-surface-800 px-2 py-1.5 text-surface-100">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-surface-veil pb-1.5">
+    <div className="rounded-md bg-surface-800 px-2 py-1.5 text-surface-100 @[510px]:grid @[510px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] @[510px]:gap-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-surface-veil pb-1.5 @[510px]:flex-col @[510px]:items-start @[510px]:justify-center @[510px]:border-e @[510px]:border-b-0 @[510px]:pe-2 @[510px]:pb-0">
         <h4 className="text-fine font-medium text-surface-300">{m.cn_draft_spell_pickrate()}</h4>
         <ul
           aria-label={m.cn_draft_spells()}
@@ -58,7 +58,7 @@ export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGu
         </ul>
         {!guide.spells.length && <span className="text-xs">—</span>}
       </div>
-      <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-1.5 pt-1.5">
+      <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-1.5 pt-1.5 @[510px]:items-end @[510px]:pt-0">
         <OpeningGroup label={m.cn_draft_opening()}>
           {guide.opening.map((skill, i) => (
             <span
@@ -108,7 +108,7 @@ export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGu
   );
 }
 
-/** The skin-column footer stays on the local pick when scouting an enemy or the champion pool. */
+/** The shared draft footer stays on the local pick when scouting an enemy or the champion pool. */
 export function CnOpeningFooter({
   own,
   target,
