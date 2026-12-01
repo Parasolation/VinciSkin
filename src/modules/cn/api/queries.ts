@@ -5,10 +5,13 @@ import {
   type AppError,
   type ChampionSwap,
   type CnHeroRoster,
+  unwrap,
   type CnHeroSkins,
   type PackSwap,
 } from "@/lib/tauri";
 import { queryFn, queryFnWithArgs } from "@/utils/query";
+
+import { type DraftLane, parseDraftGuide } from "../draftGuide";
 
 /** Query keys for the Chinese client's catalog. */
 export const cnKeys = {
@@ -25,6 +28,25 @@ const TABLE_STALE_MS = 60 * 60 * 1000;
 
 /** What the Chinese client's own tables answer. */
 export const cnQueries = {
+  overlayStatus: () =>
+    queryOptions({
+      queryKey: ["cn", "overlay", "status"],
+      queryFn: queryFn(api.cn.autoStatus),
+      refetchInterval: 1000,
+      refetchIntervalInBackground: true,
+    }),
+
+  draftGuide: (slug: string, lane: DraftLane) =>
+    queryOptions({
+      queryKey: ["cn", "opgg", slug, lane],
+      enabled: !!slug,
+      queryFn: async () => parseDraftGuide(unwrap(await api.cn.draftPage(slug, lane)), slug, lane),
+      staleTime: 30 * 60 * 1000,
+      gcTime: 60 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: false,
+    }),
+
   /* No champion is picked yet, so this is the screen's first request and the
      one that says which patch the tables are on. */
   heroes: () =>

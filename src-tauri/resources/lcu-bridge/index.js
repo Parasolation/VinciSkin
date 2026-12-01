@@ -11,8 +11,8 @@ let retry = 1000
 let last = ''
 
 /** Send the pick when it changes, never on a clock. */
-function post(championId, skinId) {
-  const body = JSON.stringify({ championId, skinId })
+function post(championId, skinId, enemies = [0, 0, 0, 0, 0], inSelect = false) {
+  const body = JSON.stringify({ championId, skinId, enemies, inSelect })
   if (body === last) return
 
   last = body
@@ -26,7 +26,11 @@ function report(eventType, session) {
   }
 
   const me = (session.myTeam || []).find(player => player.cellId === session.localPlayerCellId)
-  post(me ? Number(me.championId) || 0 : 0, me ? Number(me.selectedSkinId) || 0 : 0)
+  const enemies = Array.from({ length: 5 }, (_, i) => {
+    const id = session.theirTeam?.[i]?.championId
+    return Number.isInteger(id) && id > 0 ? id : 0
+  })
+  post(Number(me?.championId) || 0, Number(me?.selectedSkinId) || 0, enemies, true)
 }
 
 /**

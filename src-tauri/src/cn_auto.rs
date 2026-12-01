@@ -54,6 +54,8 @@ pub struct AutoStatus {
     pub running: bool,
     /// The champion the client's champ-select shows, so the page can follow it.
     pub current_champion: Option<u32>,
+    /// Revealed opponents in the current draft.
+    pub enemies: [u32; 5],
     /// The last skin it applied, while one is still what the client shows.
     pub applied: Option<AutoApplied>,
     /// The last failure, when there was one.
@@ -165,9 +167,8 @@ fn follow(
 
     while running.load(Ordering::SeqCst) {
         match tick(app_handle, &mut last, bridge.as_ref(), &status) {
-            Ok((current, applied)) => set(&status, |s| {
+            Ok(applied) => set(&status, |s| {
                 s.error = None;
-                s.current_champion = current;
                 s.applied = applied.or_else(|| s.applied.take());
             }),
             Err(error) => {
@@ -190,7 +191,7 @@ fn tick(
     last: &mut Option<(u32, u32, Option<u32>, bool)>,
     bridge: Option<&Arc<Mutex<Option<Selection>>>>,
     status: &Arc<Mutex<AutoStatus>>,
-) -> AppResult<(Option<u32>, Option<AutoApplied>)> {
+) -> AppResult<Option<AutoApplied>> {
     let settings = app_handle.state::<SettingsState>();
     let config = settings.config();
 
@@ -206,28 +207,22 @@ fn tick(
         None => (bridge.and_then(|state| *state.lock()), false),
     };
 
-    let overlay_champion = if in_game {
-        None
-    } else {
-        selection
-            .as_ref()
-            .filter(|s| s.champion_id != 0)
-            .map(|s| s.champion_id)
-    };
-    // Publish current_champion before showing the overlay so its initial autoStatus()
-    // call sees the champion immediately without racing against overlay rebuilds.
-    set(status, |s| s.current_champion = overlay_champion);
-    crate::cn_overlay::sync(app_handle, overlay_champion);
+    let draft = selection.filter(|_| !in_game);
+    let champion = draft.map(|pick| pick.champion_id).filter(|&id| id != 0);
+    set(status, |s| {
+        s.current_champion = champion;
+        s.enemies = draft.map(|pick| pick.enemies).unwrap_or_default();
+    });
+    crate::cn_overlay::sync(app_handle, draft.is_some());
 
     let Some(selection) = selection else {
         // No client is up, so the last pick is out of date for the next session.
         *last = None;
-        return Ok((None, None));
+        return Ok(None);
     };
 
-    let current = Some(selection.champion_id);
     if selection.champion_id == 0 || selection.skin_id == 0 {
-        return Ok((current, None));
+        return Ok(None);
     }
 
     let character = character_for(app_handle, selection.champion_id)?;
@@ -239,7 +234,7 @@ fn tick(
 
     let key = (selection.champion_id, selection.skin_id, desired_skin, swap_all);
     if *last == Some(key) {
-        return Ok((current, None));
+        return Ok(None);
     }
 
     let Some(desired_skin) = desired_skin else {
@@ -249,7 +244,7 @@ fn tick(
             overlay_keep_only(&storage, None)?;
         }
         *last = Some(key);
-        return Ok((current, None));
+        return Ok(None);
     };
 
     let desired_skin_id = selection
@@ -285,7 +280,7 @@ fn tick(
         swap_all,
         "auto-applied configured skin onto equipped slot"
     );
-    Ok((current, Some(applied)))
+    Ok(Some(applied))
 }
 
 /// The champion archive a champion id is named after, from the CDN's own table.

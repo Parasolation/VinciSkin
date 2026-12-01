@@ -49,6 +49,8 @@ pub struct Selection {
     pub champion_id: u32,
     /// The skin the local player has selected, `0` before one is hovered.
     pub skin_id: u32,
+    /// Public champion IDs in enemy team order. Zero denotes an unrevealed slot.
+    pub enemies: [u32; 5],
 }
 
 /// Every lockfile path the configured League path could name, root first.
@@ -135,6 +137,10 @@ fn is_protocol(field: &str) -> bool {
 /// `myTeam`.
 pub fn selection(endpoint: Endpoint) -> Option<Selection> {
     let session = get(endpoint, SESSION)?;
+    parse_selection(&session)
+}
+
+fn parse_selection(session: &Value) -> Option<Selection> {
     let local = session.get("localPlayerCellId")?.as_i64()?;
 
     let player = session
@@ -143,7 +149,19 @@ pub fn selection(endpoint: Endpoint) -> Option<Selection> {
         .iter()
         .find(|entry| entry.get("cellId").and_then(Value::as_i64) == Some(local))?;
 
+    let mut enemies = [0; 5];
+    if let Some(team) = session.get("theirTeam").and_then(Value::as_array) {
+        for (slot, enemy) in enemies.iter_mut().zip(team) {
+            *slot = enemy
+                .get("championId")
+                .and_then(Value::as_u64)
+                .and_then(|id| u32::try_from(id).ok())
+                .unwrap_or_default();
+        }
+    }
+
     Some(Selection {
+        enemies,
         champion_id: player.get("championId")?.as_u64()? as u32,
         skin_id: player
             .get("selectedSkinId")
@@ -184,6 +202,19 @@ fn get(endpoint: Endpoint, path: &str) -> Option<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn visible_opponents_are_available_before_the_local_pick() {
+        let session = serde_json::json!({
+            "localPlayerCellId": 1,
+            "myTeam": [{"cellId": 1, "championId": 0}],
+            "theirTeam": [{"championId": 266}, {"championPickIntent": 54}, {"championId": 17}]
+        });
+
+        let pick = parse_selection(&session).expect("open draft");
+        assert_eq!(pick.champion_id, 0);
+        assert_eq!(pick.enemies, [266, 0, 17, 0, 0]);
+    }
 
     #[test]
     fn a_lockfile_parses_its_port_and_password() {

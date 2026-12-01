@@ -1,17 +1,17 @@
 //! Champ-select floating skin picker window, docked beside the League client.
 //!
-//! Shown automatically when champ select detects a picked champion, positioned
+//! Shown automatically when champ select opens, positioned
 //! next to the League client window on the configured side, and hidden as soon
 //! as champ select ends or the game starts.
 
 use parking_lot::Mutex;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::state::{CnOverlayAlign, CnOverlaySide, SettingsState};
 
 const OVERLAY_LABEL: &str = "cn-overlay";
-const OVERLAY_WIDTH: f64 = 360.0;
-const OVERLAY_HEIGHT: f64 = 560.0;
+const OVERLAY_WIDTH: f64 = 650.0;
+const OVERLAY_HEIGHT: f64 = 575.0;
 const DOCK_GAP_LOGICAL: f64 = 8.0;
 
 #[derive(Default)]
@@ -22,16 +22,14 @@ pub struct CnOverlayState {
 #[derive(Default)]
 struct OverlayTracker {
     visible: bool,
-    champion_id: Option<u32>,
     dismissed: bool,
     last_client_rect: Option<(i32, i32, i32, i32)>,
     last_side: Option<CnOverlaySide>,
     last_align: Option<CnOverlayAlign>,
 }
 
-/// Synchronize the overlay window visibility, position, and active champion
-/// with the current champ-select state.
-pub fn sync(app_handle: &AppHandle, champion_id: Option<u32>) {
+/// Synchronize the overlay visibility and position with the draft.
+pub fn sync(app_handle: &AppHandle, in_select: bool) {
     let (side, align) = {
         let settings = app_handle.state::<SettingsState>();
         let guard = settings.0.lock();
@@ -41,8 +39,7 @@ pub fn sync(app_handle: &AppHandle, champion_id: Option<u32>) {
     let overlay_state = app_handle.state::<CnOverlayState>();
     let mut tracker = overlay_state.inner.lock();
 
-    let Some(champ_id) = champion_id else {
-        tracker.champion_id = None;
+    if !in_select {
         tracker.dismissed = false;
         tracker.last_client_rect = None;
         if tracker.visible {
@@ -52,14 +49,11 @@ pub fn sync(app_handle: &AppHandle, champion_id: Option<u32>) {
             }
         }
         return;
-    };
+    }
 
     if tracker.dismissed {
         return;
     }
-
-    let champion_changed = tracker.champion_id != Some(champ_id);
-    tracker.champion_id = Some(champ_id);
 
     let needs_show = !tracker.visible;
     let client_rect = find_league_client_rect();
@@ -91,10 +85,6 @@ pub fn sync(app_handle: &AppHandle, champion_id: Option<u32>) {
         if needs_show {
             let _ = window.show();
         }
-
-        if champion_changed || needs_show {
-            let _ = window.emit("cn-overlay-champion", champ_id);
-        }
     });
 }
 
@@ -123,7 +113,6 @@ pub fn reveal(app_handle: &AppHandle) {
     let overlay_state = app_handle.state::<CnOverlayState>();
     let mut tracker = overlay_state.inner.lock();
     tracker.dismissed = false;
-    let champ_id = tracker.champion_id;
     let client_rect = find_league_client_rect();
     tracker.visible = true;
     tracker.last_side = Some(side);
@@ -143,9 +132,6 @@ pub fn reveal(app_handle: &AppHandle) {
         }
         let _ = window.show();
         let _ = window.set_focus();
-        if let Some(id) = champ_id {
-            let _ = window.emit("cn-overlay-champion", id);
-        }
     });
 }
 
@@ -164,7 +150,8 @@ fn ensure_window(app_handle: &AppHandle) -> Option<WebviewWindow> {
     .decorations(false)
     .always_on_top(true)
     .skip_taskbar(true)
-    .resizable(false)
+    .min_inner_size(360.0, 340.0)
+    .resizable(true)
     .visible(false)
     .build()
     .map_err(|error| tracing::warn!("failed to build cn-overlay window: {error}"))
@@ -211,8 +198,9 @@ fn dock_beside_rect(
         .map(|m| m.scale_factor())
         .unwrap_or_else(|| window.scale_factor().unwrap_or(1.0));
 
-    let width = (OVERLAY_WIDTH * scale).round() as i32;
-    let height = (OVERLAY_HEIGHT * scale).round() as i32;
+    let size = window.outer_size().ok();
+    let width = size.map_or((OVERLAY_WIDTH * scale).round() as i32, |s| s.width as i32);
+    let height = size.map_or((OVERLAY_HEIGHT * scale).round() as i32, |s| s.height as i32);
     let gap = (DOCK_GAP_LOGICAL * scale).round() as i32;
 
     let (mon_left, mon_top, mon_right, mon_bottom) = match monitor {

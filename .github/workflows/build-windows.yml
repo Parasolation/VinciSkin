@@ -3,7 +3,7 @@ name: Build Windows Release (Unsigned)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/opgg-draft-assistant]
 
 permissions:
   contents: write
@@ -73,9 +73,11 @@ jobs:
       - name: Publish to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest-custom
-          name: VinciSkin Custom Build (Latest)
-          make_latest: true
+          target_commitish: ${{ github.sha }}
+          tag_name: ${{ github.ref == 'refs/heads/main' && 'latest-custom' || format('opgg-preview-{0}-{1}', github.run_id, github.run_attempt) }}
+          name: ${{ github.ref == 'refs/heads/main' && 'VinciSkin Custom Build (Latest)' || format('VinciSkin 上单选人助手 · 预览版 {0}.{1}', github.run_number, github.run_attempt) }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          make_latest: ${{ github.ref == 'refs/heads/main' }}
           files: |
             target/release/bundle/nsis/*.exe
             target/release/bundle/msi/*.msi

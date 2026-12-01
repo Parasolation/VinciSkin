@@ -369,6 +369,7 @@ export interface CnAutoApplied {
 export interface CnAutoStatus {
   running: boolean;
   currentChampion: number | null;
+  enemies: number[];
   applied: CnAutoApplied | null;
   error: string | null;
 }
@@ -763,6 +764,8 @@ export const api = {
     patcherStatus: () => invokeResult<CnPatcherStatus>("get_cn_patcher_status"),
     startAutoSwap: () => invokeResult<null>("start_cn_auto_swap"),
     stopAutoSwap: () => invokeResult<null>("stop_cn_auto_swap"),
+    draftPage: (slug: string, lane: string) =>
+      invokeResult<string>("get_opgg_draft_page", { slug, lane }),
     autoStatus: () => invokeResult<CnAutoStatus>("get_cn_auto_status"),
     getSwapAllChampions: () => invokeResult<boolean>("get_cn_swap_all_champions"),
     setSwapAllChampions: (enabled: boolean) =>

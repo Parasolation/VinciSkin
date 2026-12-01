@@ -49,6 +49,10 @@ impl Bridge {
 struct Payload {
     champion_id: u32,
     skin_id: u32,
+    #[serde(default)]
+    enemies: [u32; 5],
+    #[serde(default)]
+    in_select: Option<bool>,
 }
 
 /// Start the bridge, preferring the port a loaded plugin already points at.
@@ -165,7 +169,9 @@ fn serve(
     }
 
     if let Ok(payload) = serde_json::from_slice::<Payload>(&body) {
-        *state.lock() = Some(Selection {
+        let in_select = payload.in_select.unwrap_or(payload.champion_id != 0);
+        *state.lock() = in_select.then_some(Selection {
+            enemies: payload.enemies,
             champion_id: payload.champion_id,
             skin_id: payload.skin_id,
         });

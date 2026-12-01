@@ -397,6 +397,7 @@ pub fn start_cn_auto_swap(app_handle: AppHandle) -> IpcResult<()> {
 pub fn stop_cn_auto_swap(app_handle: AppHandle) -> IpcResult<()> {
     let watcher: State<AutoSwapState> = app_handle.state();
     watcher.stop();
+    crate::cn_overlay::sync(&app_handle, false);
     IpcResult::ok(())
 }
 
