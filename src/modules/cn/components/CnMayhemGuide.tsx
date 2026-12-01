@@ -50,29 +50,24 @@ export function CnMayhemGuide({
 
   const paths = build.data?.builds ?? [];
   const items = paths.length > 0 && (
-    <section className="rounded-md bg-surface-800 px-2 py-1 text-xs text-surface-100">
-      <div className="mx-auto w-fit max-w-full">
-        <header className="flex flex-wrap items-baseline justify-center gap-x-2">
-          <h3 className="font-semibold">{m.cn_draft_build_title()}</h3>
-          {own && choice && heroId !== own.id && (
-            <span className="text-fine text-surface-300">{current?.name ?? slug}</span>
-          )}
-        </header>
-        <ul className="divide-y divide-surface-veil">
-          {paths.map((row, i) => (
-            <li key={i} className="flex items-center justify-center gap-x-4 py-0.5">
-              {row.map((item, j) => (
-                <GuideImage
-                  key={j}
-                  entry={item}
-                  iconOnly
-                  className="size-5 min-w-0 rounded-sm object-contain"
-                />
-              ))}
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section
+      aria-label={[m.cn_draft_build_title(), current?.name].filter(Boolean).join(" · ")}
+      className="rounded-md bg-surface-800 px-2 py-1 text-xs text-surface-100"
+    >
+      <ul className="mx-auto w-fit max-w-full divide-y divide-surface-veil">
+        {paths.map((row, i) => (
+          <li key={i} className="flex items-center justify-center gap-x-4 py-0.5">
+            {row.map((item, j) => (
+              <GuideImage
+                key={j}
+                entry={item}
+                iconOnly
+                className="size-5 min-w-0 rounded-sm object-contain"
+              />
+            ))}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 
