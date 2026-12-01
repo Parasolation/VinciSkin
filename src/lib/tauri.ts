@@ -769,7 +769,6 @@ export const api = {
       invokeResult<string>("get_opgg_draft_page", { slug, lane, counters, opponent }),
     mayhemPage: (slug?: string, augments = false) =>
       invokeResult<string>("get_opgg_mayhem_page", { slug, augments }),
-    openMayhemScore: () => invokeResult<null>("open_cn_mayhem_score"),
     mayhemReference: (
       source: "icons" | "alun" | "hexdata" | "hexdata-ranks",
       slug?: string,

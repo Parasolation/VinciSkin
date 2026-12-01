@@ -11,7 +11,6 @@ import { mayhemUrl } from "../mayhemGuide";
 import { hexdataRanks } from "../mayhemSources";
 import { GuideImage } from "./CnGuideCards";
 import { CnMayhemAugments } from "./CnMayhemAugments";
-import { CnMayhemScoreButton } from "./CnMayhemScoreButton";
 
 export function CnMayhemGuide({ own, heroes }: { own: CnHero | null; heroes: CnHero[] }) {
   const [browse, setBrowse] = useState(false);
@@ -100,7 +99,6 @@ export function CnMayhemGuide({ own, heroes }: { own: CnHero | null; heroes: CnH
             {own.name}
           </Button>
         )}
-        <CnMayhemScoreButton />
       </nav>
       <div
         key={list ? "ranks" : slug}
