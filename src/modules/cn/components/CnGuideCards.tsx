@@ -92,12 +92,12 @@ function RuneTree({
 }) {
   return (
     <div className="min-w-0">
-      <h4 className="mb-3 flex items-center gap-1.5 text-xs text-surface-400">
+      <h4 className="mb-1.5 flex items-center gap-1.5 text-xs text-surface-400">
         {path && <GuideImage entry={path} className="size-5 object-contain" />}
         {path && <b className="text-sm text-surface-100">{path.name}</b>}
         {label}
       </h4>
-      <div className="grid gap-3 rounded-md bg-surface-900 px-1.5 py-3">
+      <div className="grid gap-2 rounded-md bg-surface-900 px-1 py-2">
         {rows.map((row, index) => (
           <RuneRow key={index} row={row} onInspect={onInspect} />
         ))}
@@ -137,7 +137,7 @@ export function RuneCard({ guide }: { guide: Guide }) {
           role="group"
           aria-label={m.cn_draft_runes_title()}
           title={m.cn_draft_pickrate_label()}
-          className="flex flex-wrap gap-1.5 border-b border-surface-veil p-2"
+          className="flex flex-wrap gap-1 border-b border-surface-veil px-1.5 py-1"
         >
           {guide.runePages.map((entry, i) => (
             <button
@@ -175,7 +175,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
 
   return (
     <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-veil px-3 py-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-veil px-2 py-1.5">
         <div className="flex items-center gap-2">
           {guide.keystone && (
             <GuideImage entry={guide.keystone} className="size-10 rounded-full bg-surface-950" />
@@ -206,7 +206,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
       </header>
       {guide.primary.length > 0 && (
         <>
-          <div className="grid gap-4 px-3 py-3 @[330px]:grid-cols-[1.15fr_1fr]">
+          <div className="grid gap-2 px-2 py-2 @[330px]:grid-cols-[1.15fr_1fr]">
             <RuneTree
               rows={guide.primary}
               label={m.cn_draft_primary_label()}
@@ -222,7 +222,7 @@ function RunePageContents({ guide }: { guide: RunePage }) {
               />
             )}
           </div>
-          <div className="mt-auto flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-3 py-2">
+          <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-surface-veil bg-surface-900 px-2 py-1.5">
             {rune && (
               <>
                 <div className="flex items-center gap-2">
@@ -258,7 +258,7 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
       <table aria-label={title} className="w-full table-fixed border-collapse text-left">
         <thead className="bg-surface-700 text-fine text-surface-300">
           <tr>
-            <th scope="col" className="px-3 py-1.5 text-sm font-semibold text-surface-100">
+            <th scope="col" className="px-2 py-1 text-xs font-semibold text-surface-100">
               {title}
             </th>
             <th scope="col" className="w-14 text-right font-medium">
@@ -272,17 +272,14 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
         <tbody>
           {builds.map((build, row) => (
             <tr key={row} className="border-t border-surface-veil">
-              <td className="px-2 py-1.5">
+              <td className="px-2 py-1">
                 <ol className="flex flex-wrap items-center gap-y-1">
                   {build.icons.map((item, i) => (
                     <li key={i} className="flex items-center">
                       {i > 0 && (
-                        <CaretRightIcon aria-hidden className="mx-1 size-2.5 text-surface-400" />
+                        <CaretRightIcon aria-hidden className="mx-0.5 size-2.5 text-surface-400" />
                       )}
-                      <GuideImage
-                        entry={item}
-                        className="size-7 rounded-sm object-contain @[390px]:size-8"
-                      />
+                      <GuideImage entry={item} className="size-7 rounded-sm object-contain" />
                     </li>
                   ))}
                 </ol>
@@ -398,7 +395,7 @@ export function CnGuideCards({
 }) {
   const matchups = <Matchups guide={guide} name={name} />;
   return (
-    <div className="@container space-y-2">
+    <div className="@container space-y-1">
       <ItemCard guide={guide} />
       {opponent && matchups}
       <RuneCard guide={guide} />

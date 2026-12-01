@@ -209,7 +209,7 @@ export function CnOverlayWindow() {
       {/* League-client-inspired draggable header */}
       <header
         data-tauri-drag-region
-        className="flex shrink-0 items-center gap-2.5 border-b border-amber-500/20 bg-[#0a1428] px-3 py-2"
+        className="flex shrink-0 items-center gap-2.5 border-b border-amber-500/20 bg-[#0a1428] px-3 py-1.5"
       >
         {hero?.portraitUrl ? (
           <img
@@ -266,7 +266,7 @@ export function CnOverlayWindow() {
         data-skin-side={skinOnRight ? "right" : "left"}
         className={
           hero
-            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_guide'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'guide_setup']"
+            ? "grid min-h-0 flex-1 grid-rows-[minmax(120px,0.65fr)_minmax(0,1fr)] min-[550px]:grid-rows-[minmax(0,1fr)_auto] min-[550px]:gap-x-px min-[550px]:data-[skin-side=left]:grid-cols-[minmax(0,0.84fr)_minmax(0,1fr)] min-[550px]:data-[skin-side=left]:[grid-template-areas:'skin_guide'_'setup_guide'] min-[550px]:data-[skin-side=right]:grid-cols-[minmax(0,1fr)_minmax(0,0.84fr)] min-[550px]:data-[skin-side=right]:[grid-template-areas:'guide_skin'_'guide_setup']"
             : "grid min-h-0 flex-1 grid-rows-1"
         }
       >
@@ -369,7 +369,7 @@ export function CnOverlayWindow() {
               {/* Chroma thumbnail strip when the active skin has chromas */}
               {activeCard && activeCard.chromas.length > 0 && (
                 <div
-                  className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 border-b border-amber-500/15 bg-[#0a1428]/80 px-3 py-2"
+                  className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 border-b border-amber-500/15 bg-[#0a1428]/80 px-3 py-1"
                   onMouseLeave={() => setHoveredChroma(null)}
                 >
                   <button
@@ -439,8 +439,8 @@ export function CnOverlayWindow() {
               )}
 
               {/* Horizontal skin strip at the bottom (client-style quick jump) */}
-              <div className="shrink-0 overflow-x-auto bg-[#0a1428] px-2.5 py-2">
-                <ul className="flex gap-1.5">
+              <div className="shrink-0 overflow-x-auto bg-[#0a1428] px-2 py-1">
+                <ul className="flex gap-1">
                   {cards.map((card) => {
                     const isSelected =
                       effectiveSkinId === card.skin.skinId ||
@@ -456,7 +456,7 @@ export function CnOverlayWindow() {
                             setHoveredChroma(null);
                             setBrowsedSkinId(card.skin.skinId);
                           }}
-                          className={`relative h-14 w-9 overflow-hidden rounded border transition ${
+                          className={`relative h-11 w-9 overflow-hidden rounded border transition ${
                             isSelected
                               ? "border-[#c8aa6e] ring-1 ring-[#c8aa6e]/60"
                               : "border-[#3c3c41]/80 opacity-65 hover:border-[#c8aa6e]/60 hover:opacity-100"

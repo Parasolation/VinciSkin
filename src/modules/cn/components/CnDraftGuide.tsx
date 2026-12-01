@@ -93,7 +93,7 @@ export function CnDraftGuide({
         data-draft-guide
         className={`flex min-h-0 min-w-0 flex-col bg-surface-900 text-row text-surface-200 ${dockOpening ? "[grid-area:guide]" : ""}`}
       >
-        <div className="flex shrink-0 items-center gap-2 border-b border-surface-veil p-2">
+        <div className="flex shrink-0 items-center gap-1.5 border-b border-surface-veil px-2 py-1">
           <h2 className="text-xs font-semibold text-surface-200">{m.cn_draft_enemies_label()}</h2>
           <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
             {picks.map((pick, i) => (
@@ -104,7 +104,7 @@ export function CnDraftGuide({
                     ? "duotone"
                     : "outline"
                 }
-                className="h-auto min-w-0 gap-1 overflow-hidden px-1 py-1"
+                className="h-auto min-w-0 gap-1 overflow-hidden px-1 py-0.5"
                 disabled={!pick}
                 aria-pressed={!!pick && (tab === "guide" ? subject : target)?.id === pick.id}
                 title={pick?.name ?? m.cn_draft_slot_label({ number: i + 1 })}
@@ -116,7 +116,7 @@ export function CnDraftGuide({
                 }}
               >
                 {pick?.portraitUrl ? (
-                  <img alt="" src={pick.portraitUrl} className="size-8 rounded-sm" />
+                  <img alt="" src={pick.portraitUrl} className="size-7 rounded-sm" />
                 ) : (
                   <span className="grid size-7 place-items-center" aria-hidden>
                     —
@@ -141,10 +141,11 @@ export function CnDraftGuide({
             {m.cn_draft_own_action()}
           </Button>
         </div>
-        <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-surface-veil bg-surface-800 p-1">
+        <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-surface-veil bg-surface-800 px-1 py-0.5">
           {tabs.map(({ id, icon: TabIcon, label }) => (
             <Button
               key={id}
+              compact
               size="xs"
               variant={tab === id ? "duotone" : "ghost"}
               aria-pressed={tab === id}
@@ -157,7 +158,7 @@ export function CnDraftGuide({
         </nav>
         <div
           key={tab + lane + (tab === "guide" ? slug : "")}
-          className={`min-h-0 flex-1 overflow-y-auto p-2 ${tab === "pair" ? "flex flex-col gap-2 [&>*]:shrink-0" : "space-y-2"}`}
+          className={`min-h-0 flex-1 overflow-y-auto px-2 py-1.5 ${tab === "pair" ? "flex flex-col gap-1 [&>*]:shrink-0" : "space-y-1"}`}
         >
           {tab === "guide" && !!subject && (
             <div className="flex flex-wrap items-baseline justify-between gap-1">
