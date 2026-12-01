@@ -10,7 +10,7 @@ import { createTestQueryClient } from "@/test/utils";
 
 import { parseDraftGuide } from "../draftGuide";
 import { CnDraftGuide } from "./CnDraftGuide";
-import { RuneCard } from "./CnGuideCards";
+import { RuneCard, ItemCard } from "./CnGuideCards";
 
 const heroes: CnHero[] = [
   { id: 54, alias: "Malphite", name: "Malphite", portraitUrl: null, keywords: ["石头人"] },
@@ -28,7 +28,7 @@ beforeEach(() => {
       ? '<main><ul><li><img src="' +
         cdn +
         '/champion/Malphite.png" alt="Malphite"><strong>45.12%</strong><div>2,345</div></li></ul></main>'
-      : `<a href="${path}?target_champion=${opponent}"></a><table><caption>Builds Table</caption><tbody><tr><td><img src="${cdn}/item/1.png" alt="${slug}-${opponent ?? lane}"></td></tr></tbody></table>`;
+      : `<a href="${path}?target_champion=${opponent}"></a><table><caption>Builds Table</caption><tbody><tr><td><img src="${cdn}/item/1.png" alt="${slug}-${opponent ?? lane}"></td></tr></tbody></table><table><caption>Boots Table</caption><tbody><tr><td><img src="${cdn}/item/2.png" alt="boots-${slug}-${opponent ?? lane}"></td></tr></tbody></table>`;
     return { ok: true, value: canonical + value };
   });
 });
@@ -116,12 +116,12 @@ it("inspects individual runes and clears the detail when the guide changes", () 
 it("keeps a single local opening setup below the skin picker while the target changes", async () => {
   setup(heroes[0], [266, 17, 0, 0, 0], true);
   const footer = screen.getByRole("region", { name: "Opening setup" });
-  await within(footer).findByText("malphite-top");
+  await within(footer).findByText("boots-malphite-top");
   fireEvent.click(screen.getByRole("button", { name: "Teemo" }));
-  await within(footer).findByText("malphite-teemo");
+  await within(footer).findByText("boots-malphite-teemo");
   expect(screen.getAllByRole("heading", { name: "Levels 1–3" })).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Champion pool" }));
-  expect(within(footer).getByText("malphite-teemo")).toBeInTheDocument();
+  expect(within(footer).getByText("boots-malphite-teemo")).toBeInTheDocument();
 });
 
 it("shows only the recommended shard from each slot, including repeated choices", () => {
@@ -163,4 +163,67 @@ it("labels a general build when the opponent page has runes but no core items", 
   const build = await screen.findByRole("region", { name: "General champion build" });
   expect(within(build).getByAltText("malphite-top")).toBeVisible();
   expect(screen.getByRole("button", { name: "Comet" })).toBeInTheDocument();
+});
+
+it("switches item and rune recommendations independently, keeping each page's rates and shards", () => {
+  const asset = (name: string, id: number) => ({
+    id,
+    name,
+    image_url: cdn + "/perk/" + id + ".png",
+  });
+  const style = asset("Style", 8000);
+  const recommendations = ["Comet", "Grasp"].map((name, i) => {
+    const rune = asset(name, 8200 + i);
+    const shard = asset("Shard" + i, 5000 + i);
+    return {
+      primary_rune: rune,
+      play: 80 - i * 40,
+      pick_rate: 0.8 - i * 0.4,
+      win_rate: 0.5 + i * 0.1,
+      importClientData: { championKey: "aatrox" },
+      builds: [
+        {
+          primary_perk_style: style,
+          perk_sub_style: style,
+          main_runes: [[{ ...rune, isActive: true }]],
+          sub_runes: [[{ ...rune, isActive: true }]],
+          shards: [[{ ...shard, isActive: true }]],
+        },
+      ],
+    };
+  });
+  const record = "8:" + JSON.stringify(["$", { data: { rune_pages: recommendations } }]) + "\n";
+  const flight = [record.slice(0, 55), record.slice(55)]
+    .map((part) => `<script>self.__next_f.push(${JSON.stringify([1, part])})</script>`)
+    .join("");
+  const row = (name: string, rate: string, win: string) =>
+    `<tr><td><img src="${cdn}/item/1.png" alt="${name}"></td><td><strong>${rate}</strong><span>123 场比赛</span></td><td><strong>${win}</strong></td></tr>`;
+  const guide = parseDraftGuide(
+    '<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/aatrox/build/top">' +
+      flight +
+      "<table><caption>Builds Table</caption><tbody>" +
+      row("Armor", "40%", "52%") +
+      row("Shield", "12%", "48%") +
+      "</tbody></table>",
+    "aatrox",
+    "top",
+  );
+  render(
+    <>
+      <ItemCard guide={guide} />
+      <RuneCard guide={guide} />
+    </>,
+  );
+  const second = screen.getByRole("button", { name: /Build 2, pick rate 12%/ });
+  fireEvent.click(second);
+  expect(screen.getByAltText("Shield")).toBeVisible();
+  expect(screen.queryByAltText("Armor")).toBeNull();
+  expect(screen.getByText("48%")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Comet" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Grasp.*40.00%/ }));
+  expect(screen.getByRole("heading", { name: "Grasp" })).toBeVisible();
+  expect(screen.getByText("60.00%")).toBeVisible();
+  expect(screen.getByAltText("Shard1")).toBeVisible();
+  expect(screen.queryByAltText("Shard0")).toBeNull();
+  expect(second).toHaveAttribute("aria-pressed", "true");
 });

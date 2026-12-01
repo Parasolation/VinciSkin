@@ -37,7 +37,8 @@ export function GuideImage({
   );
 }
 
-type Rune = Guide["primary"][number][number];
+type RunePage = Guide["runePages"][number];
+type Rune = RunePage["primary"][number][number];
 
 function RuneRow({
   row,
@@ -126,7 +127,45 @@ function RuneRates({ pickRate, winRate }: { pickRate?: string; winRate?: string 
 
 /** Recommended rune page and individual rune statistics from the same guide. */
 export function RuneCard({ guide }: { guide: Guide }) {
-  const [inspection, setInspection] = useState<{ guide: Guide; rune: Rune } | null>(null);
+  const [choice, setChoice] = useState<{ guide: Guide; index: number } | null>(null);
+  const index = choice?.guide === guide ? choice.index : 0;
+  const page = guide.runePages[index] ?? guide.runePages[0];
+  return (
+    <section className="@container overflow-hidden rounded-md bg-surface-800">
+      {guide.runePages.length > 1 && (
+        <div
+          role="group"
+          aria-label={m.cn_draft_runes_title()}
+          title={m.cn_draft_pickrate_label()}
+          className="flex flex-wrap gap-1.5 border-b border-surface-veil p-2"
+        >
+          {guide.runePages.map((entry, i) => (
+            <button
+              type="button"
+              key={i}
+              aria-pressed={i === index}
+              onClick={() => setChoice({ guide, index: i })}
+              className={planButton}
+            >
+              {entry.keystone && (
+                <GuideImage entry={entry.keystone} className="size-6 rounded-full" />
+              )}
+              {entry.keystone?.name}{" "}
+              <span className="font-medium tabular-nums">{entry.runePickRate}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {page && <RunePageContents guide={page} />}
+    </section>
+  );
+}
+
+const planButton =
+  "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-surface-veil bg-surface-900 px-2 py-1 text-xs text-surface-300 hover:border-accent-400 focus-visible:outline-accent-400 aria-pressed:border-accent-400 aria-pressed:bg-accent-500/10 aria-pressed:text-surface-100";
+
+function RunePageContents({ guide }: { guide: RunePage }) {
+  const [inspection, setInspection] = useState<{ guide: RunePage; rune: Rune } | null>(null);
   const rune =
     inspection?.guide === guide
       ? inspection.rune
@@ -209,7 +248,9 @@ export function RuneCard({ guide }: { guide: Guide }) {
 
 /** The core purchase order, with starting items and boots available in the breakdown. */
 export function ItemCard({ guide, general = false }: { guide: Guide; general?: boolean }) {
-  const build = guide.core;
+  const [choice, setChoice] = useState<{ guide: Guide; index: number } | null>(null);
+  const index = choice?.guide === guide ? choice.index : 0;
+  const build = guide.builds[index] ?? guide.core;
   const title = general ? m.cn_draft_general_items() : m.cn_draft_build_title();
   return (
     <section
@@ -219,6 +260,7 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2.5">
         <h3 className="text-sm font-semibold text-surface-100">{title}</h3>
         <div className="flex flex-wrap gap-2 text-fine text-surface-400 tabular-nums">
+          {build.games && <span>{m.cn_draft_games_label({ count: build.games })}</span>}
           {build.pickRate && (
             <span>
               {m.cn_draft_pickrate_label()} {build.pickRate}
@@ -231,6 +273,27 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
           )}
         </div>
       </header>
+      {guide.builds.length > 1 && (
+        <div
+          role="group"
+          aria-label={m.cn_draft_pickrate_label()}
+          className="flex flex-wrap gap-1 px-3 pt-2"
+        >
+          {guide.builds.map((entry, i) => (
+            <button
+              type="button"
+              key={i}
+              aria-label={m.cn_draft_build_option({ number: i + 1, rate: entry.pickRate ?? "—" })}
+              aria-pressed={i === index}
+              onClick={() => setChoice({ guide, index: i })}
+              className={planButton}
+            >
+              <span className="text-fine">#{i + 1}</span>
+              <b className="tabular-nums">{entry.pickRate ?? "—"}</b>
+            </button>
+          ))}
+        </div>
+      )}
       {build.icons.length > 0 && (
         <ol className="flex flex-wrap items-start justify-evenly gap-y-2 px-2 py-2.5">
           {build.icons.map((item, index) => (

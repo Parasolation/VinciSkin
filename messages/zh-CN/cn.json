@@ -22,6 +22,7 @@
   "cn_draft_quick_title": "开局速查",
   "cn_draft_adc_label": "下路",
   "cn_draft_boots_label": "鞋子",
+  "cn_draft_build_option": "方案 {number}，选用率 {rate}",
   "cn_draft_build_title": "主流出装",
   "cn_draft_core_label": "核心",
   "cn_draft_done": "完成",

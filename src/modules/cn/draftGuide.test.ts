@@ -39,7 +39,7 @@ describe("OP.GG draft guide", () => {
       <div><div>${optionRow("perk", "Conqueror", "Other")}</div><div></div>
       <div>${optionRow("perk", "Resolve rune", "Other")}</div><div>
       ${optionRow("perkShard", "Force", "Speed")}${optionRow("perkShard", "Force", "Health")}</div></div>`;
-    const g = parseDraftGuide(page, "aatrox", "top");
+    const [g] = parseDraftGuide(page, "aatrox", "top").runePages;
     expect(g.primary[0].map((x) => [x.name, x.selected])).toEqual([
       ["Conqueror", true],
       ["Other", false],

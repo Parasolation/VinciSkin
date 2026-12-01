@@ -58,9 +58,11 @@ pub async fn get_opgg_draft_page(
             return Err(AppError::Other("OP.GG page exceeds size limit".into()));
         }
 
-        // The server-rendered guide precedes Next's duplicate hydration payload.
-        if let Some(end) = html.find("<script>self.__next_f.push") {
-            html.truncate(end);
+        // Build pages carry the unexpanded rune page in the hydration payload.
+        if page == "counters" {
+            if let Some(end) = html.find("<script>self.__next_f.push") {
+                html.truncate(end);
+            }
         }
 
         Ok(html)

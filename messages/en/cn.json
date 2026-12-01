@@ -25,6 +25,7 @@
   "cn_draft_quick_title": "Opening setup",
   "cn_draft_adc_label": "Bot",
   "cn_draft_boots_label": "Boots",
+  "cn_draft_build_option": "Build {number}, pick rate {rate}",
   "cn_draft_build_title": "Popular build",
   "cn_draft_core_label": "Core",
   "cn_draft_done": "Done",

@@ -13,7 +13,8 @@ use crate::state::{CnOverlayAlign, CnOverlaySide, SettingsState};
 
 const OVERLAY_LABEL: &str = "cn-overlay";
 const OVERLAY_WIDTH: f64 = 760.0;
-const OVERLAY_HEIGHT: f64 = 760.0;
+const OVERLAY_HEIGHT: f64 = 888.0;
+const EXTRA_HEIGHT_LOGICAL: f64 = 128.0;
 const DOCK_GAP_LOGICAL: f64 = 8.0;
 
 #[derive(Default)]
@@ -222,7 +223,9 @@ fn dock_beside_rect(
         None => (0, 0, i32::MAX / 2, i32::MAX / 2),
     };
 
-    let height = (bottom - top).min(mon_bottom - mon_top).max(1);
+    let height = (bottom - top + (EXTRA_HEIGHT_LOGICAL * scale).round() as i32)
+        .min(mon_bottom - mon_top)
+        .max(1);
     let right_x = right + gap;
     let left_x = left - gap - width;
 

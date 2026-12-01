@@ -1,3 +1,5 @@
+import { readRunePages } from "./draftRunePages";
+
 export const lanes = ["top", "jungle", "mid", "adc", "support"] as const;
 export type DraftLane = (typeof lanes)[number];
 
@@ -121,9 +123,12 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
   }
 
   const tables = Array.from(page.querySelectorAll("table"));
-  function items(caption: string) {
-    const table = tables.find((t) => t.querySelector("caption")?.textContent === caption);
-    const row = table?.querySelector("tbody tr");
+  function itemRows(caption: string) {
+    const table = tables.find((t) => t.querySelector("caption")?.textContent.trim() === caption);
+    return Array.from(table?.querySelectorAll("tbody tr") ?? []);
+  }
+
+  function items(row?: Element) {
     const icons = Array.from(
       row?.querySelectorAll<HTMLImageElement>('td:first-child img[src*="/item/"]') ?? [],
       (img) => {
@@ -133,6 +138,10 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
     );
     return {
       icons,
+      games: row
+        ?.querySelector("td:nth-child(2) span")
+        ?.textContent.trim()
+        .match(/^([\d,]+)\s*场比赛$/)?.[1],
       pickRate: row?.querySelector("td:nth-child(2) strong")?.textContent.trim(),
       winRate: row?.querySelector("td:nth-child(3) strong")?.textContent.trim(),
     };
@@ -171,17 +180,18 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
   const keystoneImage = button?.querySelector<HTMLImageElement>('img[src*="/perk/"]');
   const rates = button?.querySelectorAll("strong");
   const primary = runeRows(trees[0]);
-  const core = items("Builds Table");
+  const builds = itemRows("Builds Table")
+    .map(items)
+    .filter((build) => build.icons.length > 0);
+  const core = builds[0] ?? items();
+  const pages = readRunePages(page, slug);
   const weak = opponents(page, "劣势对抗");
   const strong = opponents(page, "优势对抗");
-  if (!primary.length && !core.icons.length && !weak.length && !strong.length) {
+  if (!primary.length && !pages.length && !core.icons.length && !weak.length && !strong.length) {
     throw new Error("No supported guide sections");
   }
 
-  return {
-    patch: page.querySelector("h1")?.textContent.match(/\d+\.\d+/)?.[0],
-    spells,
-    opening,
+  const visibleRunes = {
     paths,
     keystone: keystoneImage ? icon(keystoneImage) : null,
     primary,
@@ -190,9 +200,17 @@ export function parseDraftGuide(html: string, slug: string, lane: DraftLane, opp
     runeGames: rates?.[0]?.nextElementSibling?.textContent.trim().match(/^([\d,]+)\s*场比赛$/)?.[1],
     runePickRate: rates?.[0]?.textContent.trim(),
     runeWinRate: rates?.[1]?.textContent.trim(),
+  };
+
+  return {
+    patch: page.querySelector("h1")?.textContent.match(/\d+\.\d+/)?.[0],
+    spells,
+    opening,
+    runePages: pages.length ? pages : [visibleRunes],
+    builds,
     core,
-    starter: items("Items Table"),
-    boots: items("Boots Table"),
+    starter: items(itemRows("Items Table")[0]),
+    boots: items(itemRows("Boots Table")[0]),
     weak,
     strong,
   };

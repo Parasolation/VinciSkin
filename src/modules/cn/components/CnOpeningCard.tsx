@@ -20,7 +20,7 @@ function OpeningGroup({ label, children }: { label: string; children: ReactNode 
 
 /** The local champion's first purchases and pre-game choices for a lane matchup. */
 export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGuide> }) {
-  const first = guide.core.icons[0];
+  const boots = guide.boots.icons[0];
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.13fr)] gap-x-2 gap-y-3 rounded-md bg-surface-800 p-3 text-surface-100">
       <OpeningGroup label={m.cn_draft_spells()}>
@@ -56,10 +56,10 @@ export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGu
         ))}
         {!guide.starter.icons.length && "—"}
       </OpeningGroup>
-      <OpeningGroup label={m.cn_draft_first_item()}>
-        {first && <GuideImage entry={first} className="size-8 rounded-sm" />}
-        {first && <span className="min-w-0 flex-1 text-xs">{first.name}</span>}
-        {!first && "—"}
+      <OpeningGroup label={m.cn_draft_boots_label()}>
+        {boots && <GuideImage entry={boots} className="size-8 rounded-sm" />}
+        {boots && <span className="min-w-0 flex-1 text-xs">{boots.name}</span>}
+        {!boots && "—"}
       </OpeningGroup>
     </div>
   );
