@@ -29,6 +29,7 @@ export function CnOverlayWindow() {
   const draft = status.data?.running ? status.data : null;
   const championId = draft?.currentChampion ?? null;
   const [browsedSkinId, setBrowsedSkinId] = useState<number | null>(null);
+  const [openingHost, setOpeningHost] = useState<HTMLDivElement | null>(null);
   const [hoveredChroma, setHoveredChroma] = useState<CnSkin | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(
@@ -287,7 +288,7 @@ export function CnOverlayWindow() {
             <div className="flex min-h-0 flex-1 flex-col">
               {previewEntry && (
                 <div
-                  className="[container-type:size] relative min-h-0 flex-1 overflow-hidden bg-[#091428]"
+                  className="relative min-h-0 flex-1 overflow-hidden bg-[#091428]"
                   onWheel={(event) => {
                     if (Math.abs(event.deltaY) > 4 || Math.abs(event.deltaX) > 4) {
                       stepSkin(event.deltaY > 0 || event.deltaX > 0 ? 1 : -1);
@@ -304,11 +305,7 @@ export function CnOverlayWindow() {
                       <img
                         src={previewEntry.artUrl}
                         alt={previewEntry.name}
-                        className={
-                          hoveredChroma
-                            ? "size-full object-contain p-2"
-                            : "size-full object-contain min-[550px]:object-cover min-[550px]:object-[50%_30%] [@container_(min-aspect-ratio:1/1)]:object-contain"
-                        }
+                        className={`absolute inset-0 size-full object-contain ${hoveredChroma ? "p-2" : ""}`}
                       />
                     ) : (
                       <span className="text-xs text-surface-400">{m.cn_overlay_no_art_hint()}</span>
@@ -460,9 +457,17 @@ export function CnOverlayWindow() {
               </div>
             </div>
           )}
+          {hero && isMayhemQueue(draft?.queueId) && (
+            <div ref={setOpeningHost} className="shrink-0" />
+          )}
         </div>
         {isMayhemQueue(draft?.queueId) ? (
-          <CnMayhemGuide key={championId} own={hero} heroes={heroes.data?.heroes ?? []} />
+          <CnMayhemGuide
+            key={championId}
+            openingHost={openingHost}
+            own={hero}
+            heroes={heroes.data?.heroes ?? []}
+          />
         ) : (
           <CnDraftGuide
             hasSkinColumn

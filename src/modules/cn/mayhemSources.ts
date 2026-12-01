@@ -89,6 +89,7 @@ export interface AugmentRow {
   winRate: number;
   src?: string;
   lowSample?: boolean;
+  hexScore?: number;
 }
 export function parseReference(
   html: string,
@@ -118,7 +119,9 @@ export function parseReference(
       img && /^\/assets\/v3\/aug\/[a-z0-9_%-]+\.webp$/i.test(img)
         ? "https://alunhex.com" + img
         : undefined;
-    rows.push({ id, name, rarity, winRate, games, src, lowSample: games < 250 });
+    const score = source === "hexdata" ? cells[1]?.textContent.trim() : "";
+    const hexScore = score && /^\d+(?:\.\d+)?$/.test(score) ? Number(score) : undefined;
+    rows.push({ id, name, rarity, winRate, games, src, hexScore, lowSample: games < 250 });
   }
   if (!rows.length) throw new Error("Missing champion augment statistics");
   const text = d.querySelector("main")?.textContent ?? "";

@@ -1,6 +1,7 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 import { Button, ExternalLink } from "@/components";
 import { m } from "@/i18n";
@@ -12,7 +13,15 @@ import { hexdataRanks } from "../mayhemSources";
 import { GuideImage } from "./CnGuideCards";
 import { CnMayhemAugments } from "./CnMayhemAugments";
 
-export function CnMayhemGuide({ own, heroes }: { own: CnHero | null; heroes: CnHero[] }) {
+export function CnMayhemGuide({
+  own,
+  heroes,
+  openingHost,
+}: {
+  own: CnHero | null;
+  heroes: CnHero[];
+  openingHost: HTMLDivElement | null;
+}) {
   const [browse, setBrowse] = useState(false);
   const [choice, setChoice] = useState("");
   const [search, setSearch] = useState("");
@@ -40,6 +49,35 @@ export function CnMayhemGuide({ own, heroes }: { own: CnHero | null; heroes: CnH
   const query = list ? ranks : build;
   const term = search.trim().toLowerCase();
   const matches = roster.filter((c) => c.label.includes(term) || c.key.includes(term));
+
+  const opening = build.data && (build.data.starter.length > 0 || build.data.boots.length > 0) && (
+    <div className="border-t border-surface-veil bg-surface-800 p-2 text-xs text-surface-100">
+      {own && choice && heroId !== own.id && (
+        <p className="mb-1 text-fine text-surface-300">{current?.name ?? slug}</p>
+      )}
+      <div className="flex divide-x divide-surface-veil">
+        {(
+          [
+            [m.cn_draft_starter_label(), build.data.starter],
+            [m.cn_draft_boots_label(), build.data.boots],
+          ] as const
+        ).map(([label, items]) => {
+          return (
+            items.length > 0 && (
+              <section key={label} className="flex min-w-0 flex-1 items-center gap-2 px-2">
+                <h3 className="shrink-0 font-semibold">{label}</h3>
+                <div className="flex min-w-0 flex-wrap gap-1">
+                  {items.map((item, i) => (
+                    <GuideImage key={i} entry={item} className="size-7 rounded-sm" />
+                  ))}
+                </div>
+              </section>
+            )
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <aside
@@ -168,45 +206,18 @@ export function CnMayhemGuide({ own, heroes }: { own: CnHero | null; heroes: CnH
               </div>
             )}
             <CnMayhemAugments key={slug} slug={slug} heroId={heroId} />
-            {build.data && (build.data.starter.length > 0 || build.data.boots.length > 0) && (
-              <div className="flex divide-x divide-surface-veil rounded-md bg-surface-800 py-2">
-                {(
-                  [
-                    [m.cn_draft_starter_label(), build.data.starter],
-                    [m.cn_draft_boots_label(), build.data.boots],
-                  ] as const
-                ).map(([label, items]) => {
-                  return (
-                    items.length > 0 && (
-                      <section key={label} className="flex min-w-0 flex-1 items-center gap-2 px-2">
-                        <h3 className="shrink-0 font-semibold">{label}</h3>
-                        <div className="flex min-w-0 flex-wrap gap-1">
-                          {items.map((item, i) => (
-                            <GuideImage key={i} entry={item} className="size-7 rounded-sm" />
-                          ))}
-                        </div>
-                      </section>
-                    )
-                  );
-                })}
-              </div>
-            )}
+            {opening && (openingHost ? createPortal(opening, openingHost) : opening)}
             {build.data && build.data.builds.length > 0 && (
-              <section className="rounded-md bg-surface-800 p-2">
+              <section className="mt-auto rounded-md bg-surface-800 p-2">
                 <h3 className="mb-1 font-semibold">{m.cn_draft_build_title()}</h3>
                 <ul className="divide-y divide-surface-veil">
                   {build.data.builds.map((row, i) => (
                     <li key={i} className="flex items-stretch py-1">
                       {row.map((item, j) => (
-                        <span
-                          key={j}
-                          className="relative flex min-w-0 flex-1 flex-col items-center gap-0.5"
-                        >
-                          {j > 0 && (
-                            <CaretRightIcon className="absolute top-1/2 left-0 size-3 -translate-y-1/2 text-surface-400" />
-                          )}
-                          <GuideImage entry={item} className="size-8 rounded-sm" />
-                          <span className="max-w-full truncate px-1 text-fine text-surface-300">
+                        <span key={j} className="flex min-w-0 flex-1 items-center gap-1">
+                          {j > 0 && <CaretRightIcon className="size-3 shrink-0 text-surface-400" />}
+                          <GuideImage entry={item} className="size-6 shrink-0 rounded-sm" />
+                          <span className="truncate text-fine text-surface-300" title={item.name}>
                             {item.name}
                           </span>
                         </span>

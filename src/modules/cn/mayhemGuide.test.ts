@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
 
-import { isMayhemQueue, mayhemUrl, parseMayhemBuild, parseMayhemRanks } from "./mayhemGuide";
+import {
+  isMayhemQueue,
+  mayhemAugmentIcons,
+  mayhemUrl,
+  parseMayhemBuild,
+  parseMayhemRanks,
+} from "./mayhemGuide";
 
 it("keeps ranked and ordinary ARAM separate from Mayhem", () => {
   for (const queue of [420, 440, 450, undefined]) expect(isMayhemQueue(queue)).toBe(false);
@@ -34,4 +40,33 @@ it("reads the selected champion's augments and item paths, and rejects another c
     builds: [[{ name: "Malignance" }]],
   });
   expect(() => parseMayhemBuild(html, "teemo")).toThrow();
+});
+
+it("reads plain augment effects and skips unresolved values", () => {
+  const url = mayhemUrl("malphite", "augments");
+  const rows = [
+    { name: "Steel", largeIcon: "a", desc: "<b>Task</b><br/>Reach 300 stacks." },
+    { name: "Shock", largeIcon: "b", desc: "Deal ? damage." },
+  ];
+  const record = "5:" + JSON.stringify(["$", null, null, { data: rows }]) + "\n";
+  const items = rows
+    .map(
+      (row) =>
+        '<li><img alt="' +
+        row.name +
+        '" src="https://opgg-static.akamaized.net/meta/images/lol/latest/aram-augment/a.png"></li>',
+    )
+    .join("");
+  const html =
+    '<link rel="canonical" href="' +
+    url +
+    '"><ul>' +
+    items +
+    "</ul><script>self.__next_f.push(" +
+    JSON.stringify([1, record]) +
+    ")</script>";
+  expect(mayhemAugmentIcons(html, "malphite").map((a) => a.description)).toEqual([
+    "Task Reach 300 stacks.",
+    undefined,
+  ]);
 });

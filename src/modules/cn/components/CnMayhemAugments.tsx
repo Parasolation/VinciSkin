@@ -100,7 +100,7 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
         ) ?? []);
   const active = source === "aramhex" ? stats : external;
   return (
-    <section className="rounded-md bg-surface-800 p-2">
+    <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow">
       <div className="mb-1.5 flex items-center justify-between">
         <h3 className="font-semibold">{m.cn_mayhem_augments()}</h3>
         <div className="flex items-center gap-1.5">
@@ -141,11 +141,12 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
       {rows.length > 0 ? (
         <ul
           key={source + rarity}
-          className="max-h-[clamp(172px,32vh,420px)] divide-y divide-surface-veil overflow-y-auto rounded bg-surface-900"
+          className="flex max-h-[clamp(230px,59vh,720px)] flex-1 flex-col gap-1.5 overflow-y-auto"
         >
           {rows.map((a) => {
             const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
             const tile = localById.get(a.id ?? asset?.id ?? "") ?? localByName.get(a.name);
+            const description = artwork.get(a.name)?.description ?? asset?.description;
             const urls = [asset?.src, a.src, artwork.get(a.name)?.src].filter(
               (s): s is string => !!s,
             );
@@ -153,33 +154,45 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
               <li
                 key={a.id ?? a.name}
                 title={[
-                  asset?.description,
+                  description,
                   source === "aramhex" &&
                     total &&
                     m.cn_mayhem_held_share({ rate: ((100 * a.games) / total).toFixed(1) + "%" }),
                 ]
                   .filter(Boolean)
                   .join("\n")}
-                className="flex min-w-0 items-center gap-2 px-2 py-1.5"
+                className="flex min-w-0 shrink-0 grow flex-col justify-center gap-1.5 rounded bg-surface-900 px-2.5 py-2.5"
               >
-                <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
-                <strong className="min-w-0 flex-1 font-medium">{a.name}</strong>
-                <span className="shrink-0 text-right leading-tight">
-                  <strong className="block text-xs text-accent-400 tabular-nums">
-                    {m.cn_draft_winrate_label()}{" "}
-                    {a.winRate.toLocaleString(undefined, {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 2,
-                    })}
-                    %
-                  </strong>
-                  <small className="text-fine text-surface-400 tabular-nums">
-                    {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
-                    {a.lowSample && (
-                      <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
+                <div className="flex items-center gap-2">
+                  <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
+                  <div className="min-w-0 flex-1">
+                    <strong className="block text-sm font-semibold">{a.name}</strong>
+                    {a.hexScore !== undefined && (
+                      <span className="text-fine text-surface-400">HexScore {a.hexScore}</span>
                     )}
-                  </small>
-                </span>
+                  </div>
+                  <span className="shrink-0 text-right leading-tight">
+                    <strong className="block text-xs text-accent-400 tabular-nums">
+                      {m.cn_draft_winrate_label()}{" "}
+                      {a.winRate.toLocaleString(undefined, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 2,
+                      })}
+                      %
+                    </strong>
+                    <small className="text-fine text-surface-400 tabular-nums">
+                      {m.cn_draft_games_label({ count: a.games.toLocaleString() })}
+                      {a.lowSample && (
+                        <span className="ml-1 text-amber-300">{m.cn_mayhem_small()}</span>
+                      )}
+                    </small>
+                  </span>
+                </div>
+                {description && (
+                  <p className="line-clamp-2 text-xs leading-snug text-surface-300">
+                    {description}
+                  </p>
+                )}
               </li>
             );
           })}

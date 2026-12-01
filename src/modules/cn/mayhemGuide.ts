@@ -52,10 +52,27 @@ export function parseMayhemRanks(html: string) {
 
 export function mayhemAugmentIcons(html: string, slug: string) {
   const page = readPage(html, mayhemUrl(slug, "augments"));
+  const descriptions = new Map<string, string>();
+  const template = document.createElement("template");
+  for (const record of opggRecords(page, '"largeIcon":')) {
+    if (!Array.isArray(record)) continue;
+    for (const props of record) {
+      if (!Array.isArray(props?.data)) continue;
+      for (const entry of props.data) {
+        if (typeof entry?.name !== "string" || typeof entry.desc !== "string") continue;
+        template.innerHTML = entry.desc.replace(/<br\s*\/?\s*>/gi, " ");
+        const description = template.content.textContent.trim().replace(/\s+/g, " ");
+        if (description && !/[?@]/.test(description)) descriptions.set(entry.name, description);
+      }
+    }
+  }
+
   return Array.from(
     page.querySelectorAll<HTMLImageElement>('li img[alt][src*="/aram-augment/"]'),
     guideIcon,
-  ).filter((a) => a.name && a.src);
+  )
+    .filter((a) => a.name && a.src)
+    .map((a) => ({ ...a, description: descriptions.get(a.name) }));
 }
 
 export function parseMayhemBuild(html: string, slug: string) {
