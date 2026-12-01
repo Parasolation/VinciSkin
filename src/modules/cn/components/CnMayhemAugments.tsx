@@ -141,7 +141,7 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
       {rows.length > 0 ? (
         <ul
           key={source + rarity}
-          className="grid max-h-[clamp(160px,28vh,330px)] grid-cols-2 content-start gap-1 overflow-y-auto"
+          className="max-h-[clamp(172px,32vh,420px)] divide-y divide-surface-veil overflow-y-auto rounded bg-surface-900"
         >
           {rows.map((a) => {
             const asset = byId.get(a.id ?? "") ?? byName.get(a.name);
@@ -160,11 +160,11 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
                 ]
                   .filter(Boolean)
                   .join("\n")}
-                className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 p-1.5"
+                className="flex min-w-0 items-center gap-2 px-2 py-1.5"
               >
                 <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
-                <span className="min-w-0 leading-tight">
-                  <strong className="block font-medium">{a.name}</strong>
+                <strong className="min-w-0 flex-1 font-medium">{a.name}</strong>
+                <span className="shrink-0 text-right leading-tight">
                   <strong className="block text-xs text-accent-400 tabular-nums">
                     {m.cn_draft_winrate_label()}{" "}
                     {a.winRate.toLocaleString(undefined, {

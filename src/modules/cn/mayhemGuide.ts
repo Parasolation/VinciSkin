@@ -74,7 +74,7 @@ export function parseMayhemBuild(html: string, slug: string) {
       ),
     ).filter((row) => row.length);
   }
-  const builds = itemRows("Builds Table").slice(0, 3);
+  const builds = itemRows("Builds Table").slice(0, 5);
   if (!builds.length && !augments.length) throw new Error("Missing Mayhem build");
   return {
     augments,
