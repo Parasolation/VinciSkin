@@ -256,8 +256,12 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
       <table aria-label={title} className="w-full grow table-fixed border-collapse text-left">
         <thead className="bg-surface-700 text-fine text-surface-300">
           <tr>
-            <th scope="col" className="px-2 py-1 text-xs font-semibold text-surface-100">
-              {title}
+            <th
+              scope="col"
+              aria-label={title}
+              className="px-2 py-1 text-xs font-semibold text-surface-100"
+            >
+              {general && <span>{m.cn_draft_general_scope()}</span>}
             </th>
             <th scope="col" className="w-14 text-right font-medium">
               {m.cn_draft_pickrate_label()}
@@ -271,13 +275,17 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
           {builds.map((build, row) => (
             <tr key={row} className="border-t border-surface-veil">
               <td className="px-2 py-1">
-                <ol className="flex flex-wrap items-center gap-y-1">
+                <ol className="flex flex-wrap items-center gap-y-1 group-data-[desktop=true]/guide:justify-center group-data-[desktop=true]/guide:gap-x-1">
                   {build.icons.map((item, i) => (
                     <li key={i} className="flex items-center">
                       {i > 0 && (
                         <CaretRightIcon aria-hidden className="mx-0.5 size-2.5 text-surface-400" />
                       )}
-                      <GuideImage entry={item} className="size-7 rounded-sm object-contain" />
+                      <GuideImage
+                        entry={item}
+                        iconOnly
+                        className="size-7 rounded-sm object-contain group-data-[desktop=true]/guide:size-9"
+                      />
                     </li>
                   ))}
                 </ol>
@@ -308,13 +316,27 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
   );
 }
 
-function Matchups({ guide, name }: { guide: Guide; name: string }) {
+export function Matchups({
+  guide,
+  name,
+  desktop = false,
+}: {
+  guide: Guide;
+  name: string;
+  desktop?: boolean;
+}) {
   const groups = [
     [m.cn_draft_weak_title({ name }), guide.weak, "text-danger-text"],
     [m.cn_draft_strong_title({ name }), guide.strong, "text-accent-400"],
   ] as const;
   return (
-    <section className="overflow-hidden rounded-md bg-surface-800">
+    <section
+      className={
+        desktop
+          ? "grid gap-2 @[750px]:col-span-2 @[750px]:grid-cols-2 [&>div]:overflow-hidden [&>div]:rounded-md [&>div]:bg-surface-800"
+          : "overflow-hidden rounded-md bg-surface-800"
+      }
+    >
       {groups.map(([label, rows, color]) => (
         <div key={label}>
           <header className="flex flex-wrap items-center justify-between gap-1 bg-surface-700 px-3 py-1.5">
@@ -353,13 +375,26 @@ export function CnGuideCards({
   name,
   opponent,
   opening,
+  desktop = false,
 }: {
   guide: Guide;
   name: string;
   opponent: boolean;
   opening?: ReactNode;
+  desktop?: boolean;
 }) {
-  const matchups = <Matchups guide={guide} name={name} />;
+  const matchups = <Matchups guide={guide} name={name} desktop={desktop} />;
+  if (desktop)
+    return (
+      <div className="grid gap-2 @[750px]:grid-cols-2">
+        <div className="@container flex min-w-0 flex-col gap-2">
+          <ItemCard guide={guide} />
+          {opening}
+        </div>
+        <RuneCard guide={guide} />
+        {matchups}
+      </div>
+    );
   return (
     <div className="@container space-y-1">
       <ItemCard guide={guide} />

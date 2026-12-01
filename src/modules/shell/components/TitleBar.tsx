@@ -178,6 +178,24 @@ export function TitleBar({ title = "VinciSkin", appInfo }: TitleBarProps) {
           </Link>
           <OfficialMark />
         </div>
+        <nav aria-label={m.cn_client_guide()} className="flex h-full items-stretch">
+          {(
+            [
+              ["/cn", m.cn_client_skins()],
+              ["/cn-guide", m.cn_client_guide()],
+            ] as const
+          ).map(([to, label]) => (
+            <Link
+              key={to}
+              to={to}
+              activeOptions={{ exact: true }}
+              className="inline-flex items-center border-b-2 border-transparent px-3 text-xs font-semibold text-surface-400 hover:text-surface-100"
+              activeProps={{ className: "!border-accent-400 !text-surface-100" }}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
 
       {/* Right: the cells that report state, the app menu, and window controls */}

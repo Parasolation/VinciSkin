@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as CnOverlayRouteImport } from './routes/cn-overlay'
+import { Route as CnGuideRouteImport } from './routes/cn-guide'
 import { Route as CnRouteImport } from './routes/cn'
 import { Route as IndexRouteImport } from './routes/index'
 
@@ -30,6 +31,11 @@ const CnOverlayRoute = CnOverlayRouteImport.update({
   path: '/cn-overlay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CnGuideRoute = CnGuideRouteImport.update({
+  id: '/cn-guide',
+  path: '/cn-guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CnRoute = CnRouteImport.update({
   id: '/cn',
   path: '/cn',
@@ -44,6 +50,7 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cn': typeof CnRoute
+  '/cn-guide': typeof CnGuideRoute
   '/cn-overlay': typeof CnOverlayRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/settings': typeof SettingsRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cn': typeof CnRoute
+  '/cn-guide': typeof CnGuideRoute
   '/cn-overlay': typeof CnOverlayRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/settings': typeof SettingsRoute
@@ -59,21 +67,36 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/cn': typeof CnRoute
+  '/cn-guide': typeof CnGuideRoute
   '/cn-overlay': typeof CnOverlayRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cn' | '/cn-overlay' | '/diagnostics' | '/settings'
+  fullPaths:
+    | '/'
+    | '/cn'
+    | '/cn-guide'
+    | '/cn-overlay'
+    | '/diagnostics'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cn' | '/cn-overlay' | '/diagnostics' | '/settings'
-  id: '__root__' | '/' | '/cn' | '/cn-overlay' | '/diagnostics' | '/settings'
+  to: '/' | '/cn' | '/cn-guide' | '/cn-overlay' | '/diagnostics' | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/cn'
+    | '/cn-guide'
+    | '/cn-overlay'
+    | '/diagnostics'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CnRoute: typeof CnRoute
+  CnGuideRoute: typeof CnGuideRoute
   CnOverlayRoute: typeof CnOverlayRoute
   DiagnosticsRoute: typeof DiagnosticsRoute
   SettingsRoute: typeof SettingsRoute
@@ -102,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CnOverlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cn-guide': {
+      id: '/cn-guide'
+      path: '/cn-guide'
+      fullPath: '/cn-guide'
+      preLoaderRoute: typeof CnGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cn': {
       id: '/cn'
       path: '/cn'
@@ -122,6 +152,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CnRoute: CnRoute,
+  CnGuideRoute: CnGuideRoute,
   CnOverlayRoute: CnOverlayRoute,
   DiagnosticsRoute: DiagnosticsRoute,
   SettingsRoute: SettingsRoute,

@@ -367,6 +367,7 @@ export interface CnAutoApplied {
 
 /** What the champ-select watcher is doing now. */
 export interface CnAutoStatus {
+  guideDraft?: { championId: number; queueId: number | null; enemies: number[] } | null;
   queueId?: number | null;
   running: boolean;
   currentChampion: number | null;

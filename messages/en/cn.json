@@ -1,4 +1,9 @@
 {
+  "cn_client_skins": "Skins",
+  "cn_client_guide": "Match guide",
+  "cn_client_ranked": "Ranked",
+  "cn_client_follow": "Follow match",
+  "cn_draft_general_scope": "All matchups",
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "cn_applied_skin_label": "Applied",
   "cn_apply_skin_action": "Apply",

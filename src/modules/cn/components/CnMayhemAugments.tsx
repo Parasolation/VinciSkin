@@ -64,7 +64,15 @@ function AugmentArt({ name, tile, sources }: { name: string; tile?: number; sour
   );
 }
 
-export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: number }) {
+export function CnMayhemAugments({
+  slug,
+  heroId,
+  desktop = false,
+}: {
+  slug: string;
+  heroId?: number;
+  desktop?: boolean;
+}) {
   const [rarity, setRarity] = useState<Rarity>("silver");
   const external = useQuery(referenceQuery("hexdata", slug, heroId));
   const more = useQuery(referenceQuery("alun", slug, heroId));
@@ -111,6 +119,11 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
     <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow min-[550px]:has-[li:nth-child(3)]:min-h-[260px] min-[550px]:has-[li:nth-child(3)]:basis-0">
       <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
         <h3 className="font-semibold">{m.cn_mayhem_augments()}</h3>
+        {desktop && (
+          <span className="border-l border-surface-veil pl-2 text-fine text-surface-400">
+            {m.cn_draft_winrate_label()}
+          </span>
+        )}
         <input
           type="search"
           value={search}
@@ -166,8 +179,10 @@ export function CnMayhemAugments({ slug, heroId }: { slug: string; heroId?: numb
                   <AugmentArt name={a.name} tile={tile?.index} sources={urls} />
                   <div className="min-w-0 leading-tight">
                     <strong className="block truncate font-semibold">{a.name}</strong>
-                    <span className="block text-xs font-semibold text-accent-400 tabular-nums">
-                      {m.cn_draft_winrate_label()}{" "}
+                    <span
+                      className={`block text-xs font-semibold tabular-nums ${desktop ? "text-accent-300" : "text-accent-400"}`}
+                    >
+                      {!desktop && m.cn_draft_winrate_label() + " "}
                       {a.winRate.toLocaleString(undefined, {
                         minimumFractionDigits: 1,
                         maximumFractionDigits: 2,

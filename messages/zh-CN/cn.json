@@ -1,4 +1,9 @@
 {
+  "cn_client_skins": "皮肤",
+  "cn_client_guide": "对局攻略",
+  "cn_client_ranked": "排位",
+  "cn_client_follow": "跟随本局",
+  "cn_draft_general_scope": "常规数据",
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "cn_applied_skin_label": "已应用",
   "cn_apply_skin_action": "应用",

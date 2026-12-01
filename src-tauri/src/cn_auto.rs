@@ -46,6 +46,18 @@ pub struct AutoApplied {
     pub character: String,
 }
 
+/// Most recent champ-select context for the main window after the draft closes.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuideDraft {
+    /// Current player pick, including zero before a champion is chosen.
+    pub champion_id: u32,
+    /// Matchmaking queue at the time of selection.
+    pub queue_id: Option<u32>,
+    /// Visible opponents at the time of selection.
+    pub enemies: [u32; 5],
+}
+
 /// What the watcher is doing now.
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,10 +70,27 @@ pub struct AutoStatus {
     pub queue_id: Option<u32>,
     /// Revealed opponents in the current draft.
     pub enemies: [u32; 5],
+    /// Latest draft retained independently of the floating window.
+    pub guide_draft: Option<GuideDraft>,
     /// The last skin it applied, while one is still what the client shows.
     pub applied: Option<AutoApplied>,
     /// The last failure, when there was one.
     pub error: Option<String>,
+}
+
+impl AutoStatus {
+    fn record_draft(&mut self, draft: Option<Selection>) {
+        if let Some(pick) = draft {
+            self.guide_draft = Some(GuideDraft {
+                champion_id: pick.champion_id,
+                queue_id: pick.queue_id.or(self.queue_id),
+                enemies: pick.enemies,
+            });
+        }
+        self.current_champion = draft.map(|pick| pick.champion_id).filter(|&id| id != 0);
+        self.queue_id = draft.and_then(|pick| pick.queue_id.or(self.queue_id));
+        self.enemies = draft.map(|pick| pick.enemies).unwrap_or_default();
+    }
 }
 
 /// The managed watcher, held by Tauri for the commands.
@@ -214,12 +243,7 @@ fn tick(
     };
 
     let draft = selection.filter(|_| !in_game);
-    let champion = draft.map(|pick| pick.champion_id).filter(|&id| id != 0);
-    set(status, |s| {
-        s.current_champion = champion;
-        s.queue_id = draft.and_then(|pick| pick.queue_id);
-        s.enemies = draft.map(|pick| pick.enemies).unwrap_or_default();
-    });
+    set(status, |s| s.record_draft(draft));
     crate::cn_overlay::sync(
         app_handle,
         draft.is_some(),
@@ -321,4 +345,39 @@ pub struct AutoCatalog(pub Mutex<Option<HeroCatalog>>);
 /// Run `change` against the shared status.
 fn set(status: &Arc<Mutex<AutoStatus>>, change: impl FnOnce(&mut AutoStatus)) {
     change(&mut status.lock());
+}
+
+#[cfg(test)]
+mod guide_tests {
+    use super::*;
+
+    #[test]
+    fn closed_draft_keeps_final_pick_and_next_draft_replaces_it() {
+        let mut status = AutoStatus::default();
+        let mut pick = Selection {
+            champion_id: 54,
+            skin_id: 0,
+            queue_id: Some(2400),
+            enemies: [266, 0, 0, 0, 0],
+        };
+        status.record_draft(Some(pick));
+        pick.queue_id = None;
+        pick.champion_id = 27;
+        status.record_draft(Some(pick));
+        status.record_draft(None);
+
+        let saved = status.guide_draft.as_ref().unwrap();
+        assert_eq!(saved.champion_id, 27);
+        assert_eq!(saved.queue_id, Some(2400));
+        assert_eq!(saved.enemies[0], 266);
+        assert_eq!(status.current_champion, None);
+
+        pick.champion_id = 0;
+        pick.enemies = [0; 5];
+        status.record_draft(Some(pick));
+        let next = status.guide_draft.as_ref().unwrap();
+        assert_eq!(next.champion_id, 0);
+        assert_eq!(next.queue_id, None);
+        assert_eq!(next.enemies, [0; 5]);
+    }
 }
