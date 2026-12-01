@@ -60,8 +60,6 @@
   "cn_draft_secondary_label": "副系",
   "cn_draft_selected_hint": "{name}（已选）",
   "cn_draft_page_pick": "整页选用率 {rate}",
-  "cn_draft_single_rune": "单枚符文",
-  "cn_draft_rune_inspect": "点选图标查看单枚符文数据",
   "cn_draft_skin_right": "皮肤在右侧",
   "cn_draft_swap_columns": "交换皮肤与攻略的位置",
   "cn_draft_shards_label": "碎片",

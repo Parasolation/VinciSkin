@@ -91,7 +91,7 @@ it("waits for an explicit opponent when several picks are revealed, and clears a
   expect(screen.queryByAltText("malphite-teemo")).toBeNull();
 });
 
-it("inspects individual runes and clears the detail when the guide changes", () => {
+it("inspects individual runes and clears the detail when the guide changes", async () => {
   const page = (name: string) =>
     parseDraftGuide(
       `<link rel="canonical" href="https://op.gg/zh-cn/lol/champions/aatrox/build/top">
@@ -104,9 +104,9 @@ it("inspects individual runes and clears the detail when the guide changes", () 
     );
 
   const view = render(<RuneCard guide={page("Comet")} />);
-  expect(screen.queryByText("Individual rune")).toBeNull();
-  fireEvent.focus(screen.getByRole("button", { name: "Other" }));
-  expect(screen.getByText(/Individual rune/)).toBeVisible();
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Other" }));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("Other");
   expect(screen.getByText("54%")).toBeInTheDocument();
   expect(screen.getByText("8%")).toBeInTheDocument();
   expect(screen.getByText(/25 games/)).toBeInTheDocument();
@@ -128,7 +128,7 @@ it("keeps a single local opening setup below the skin picker while the target ch
   expect(within(footer).getByText("boots-malphite-teemo")).toBeInTheDocument();
 });
 
-it("shows only the recommended shard from each slot, including repeated choices", () => {
+it("shows only the recommended shard from each slot, including repeated choices", async () => {
   const rows = ["Speed", "Health", "Health"]
     .map(
       (name) =>
@@ -149,7 +149,7 @@ it("shows only the recommended shard from each slot, including repeated choices"
       .map((button) => within(button).getByRole("img").getAttribute("alt")),
   ).toEqual(["Speed", "Health", "Health"]);
   fireEvent.click(shards.getAllByRole("button")[2]);
-  expect(screen.getByText("Health")).toBeVisible();
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("Health");
 });
 
 it("labels a general build when the opponent page has runes but no core items", async () => {

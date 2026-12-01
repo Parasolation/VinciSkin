@@ -1,6 +1,7 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
+import { TooltipPrimitives as Tooltip } from "@/components/Tooltip";
 import { m } from "@/i18n";
 
 import type { GuideIcon, parseDraftGuide } from "../draftGuide";
@@ -40,40 +41,58 @@ export function GuideImage({
 type RunePage = Guide["runePages"][number];
 type Rune = RunePage["primary"][number][number];
 
-function RuneRow({
-  row,
-  onInspect,
-  shards = false,
-}: {
-  row: Rune[];
-  onInspect: (rune: Rune) => void;
-  shards?: boolean;
-}) {
+function RuneButton({ rune, shard }: { rune: Rune; shard: boolean }) {
+  const [inspected, setInspected] = useState<Rune | null>(null);
+  const open = inspected === rune;
+  const detailId = useId();
+
+  return (
+    <Tooltip.Root
+      open={open}
+      onOpenChange={(next, event) => {
+        if (event.reason !== "trigger-press") {
+          setInspected(next ? rune : null);
+        }
+      }}
+    >
+      <Tooltip.Trigger
+        type="button"
+        delay={150}
+        aria-describedby={open ? detailId : undefined}
+        aria-label={rune.selected ? m.cn_draft_selected_hint({ name: rune.name }) : rune.name}
+        onClick={() => setInspected(rune)}
+        className={`min-w-0 rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent-400 ${shard ? "w-[clamp(20px,5.2cqw,26px)]" : "w-[clamp(30px,8.5cqw,40px)]"}`}
+      >
+        <GuideImage
+          entry={rune}
+          hint=""
+          className={`aspect-square w-full rounded-full object-cover ${rune.selected ? "bg-surface-950 ring-2 ring-accent-400" : "bg-surface-950 opacity-55 grayscale hover:opacity-90"}`}
+        />
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner sideOffset={5}>
+          <Tooltip.Popup role="tooltip" id={detailId} className="text-xs">
+            <strong>{rune.name}</strong>
+            {rune.games && (
+              <span className="ml-2 text-fine text-surface-400">
+                {m.cn_draft_games_label({ count: rune.games })}
+              </span>
+            )}
+            {(rune.pickRate || rune.winRate) && (
+              <RuneRates pickRate={rune.pickRate} winRate={rune.winRate} />
+            )}
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}
+
+function RuneRow({ row, shards = false }: { row: Rune[]; shards?: boolean }) {
   return (
     <div className="flex min-w-0 items-center justify-evenly gap-1">
       {row.map((rune, index) => (
-        <button
-          type="button"
-          key={index}
-          aria-label={rune.selected ? m.cn_draft_selected_hint({ name: rune.name }) : rune.name}
-          onMouseEnter={() => onInspect(rune)}
-          onFocus={() => onInspect(rune)}
-          onClick={() => onInspect(rune)}
-          className={`min-w-0 rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent-400 ${shards ? "w-[clamp(20px,5.2cqw,26px)]" : "w-[clamp(30px,8.5cqw,40px)]"}`}
-        >
-          <GuideImage
-            entry={rune}
-            hint={[
-              rune.name,
-              rune.pickRate && m.cn_draft_pick_label({ rate: rune.pickRate }),
-              rune.winRate && m.cn_draft_winrate_label() + " " + rune.winRate,
-              rune.games && m.cn_draft_games_label({ count: rune.games }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            className={`aspect-square w-full rounded-full object-cover ${rune.selected ? "bg-surface-950 ring-2 ring-accent-400" : "bg-surface-950 opacity-55 grayscale hover:opacity-90"}`}
-          />
-        </button>
+        <RuneButton key={index} rune={rune} shard={shards} />
       ))}
     </div>
   );
@@ -83,14 +102,12 @@ function RuneTree({
   rows,
   label,
   path,
-  onInspect,
   shards,
 }: {
   rows: Rune[][];
   label: string;
   path?: GuideIcon;
   shards?: Rune[];
-  onInspect: (rune: Rune) => void;
 }) {
   return (
     <div className="flex min-w-0 flex-col">
@@ -101,7 +118,7 @@ function RuneTree({
       </h4>
       <div className="flex grow flex-col justify-between gap-2 rounded-md bg-surface-900 px-1 pt-2 pb-1">
         {rows.map((row, index) => (
-          <RuneRow key={index} row={row} onInspect={onInspect} />
+          <RuneRow key={index} row={row} />
         ))}
         {!!shards?.length && (
           <div
@@ -112,7 +129,7 @@ function RuneTree({
             <span className="self-center text-fine text-surface-400">
               {m.cn_draft_shards_label()}
             </span>
-            <RuneRow row={shards} onInspect={onInspect} shards />
+            <RuneRow row={shards} shards />
           </div>
         )}
       </div>
@@ -199,7 +216,7 @@ export function RuneCard({ guide }: { guide: Guide }) {
           })}
         </div>
       )}
-      {page && <RunePageContents guide={page} />}
+      {page && <RunePageContents key={index} guide={page} />}
     </section>
   );
 }
@@ -208,53 +225,22 @@ const planButton =
   "inline-flex flex-1 items-center justify-start gap-1.5 rounded-md border border-surface-veil bg-surface-900 px-2 py-1 text-xs text-surface-300 hover:border-accent-400 focus-visible:outline-accent-400 aria-pressed:border-accent-400 aria-pressed:bg-accent-500/10 aria-pressed:text-surface-100";
 
 function RunePageContents({ guide }: { guide: RunePage }) {
-  const [inspection, setInspection] = useState<{ guide: RunePage; rune: Rune } | null>(null);
-  const rune = inspection?.guide === guide ? inspection.rune : undefined;
   const shards = guide.shards.flatMap((row) => row.filter((option) => option.selected));
-  const inspect = (option: Rune) => setInspection({ guide, rune: option });
 
   return (
     <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
       {guide.primary.length > 0 && (
-        <>
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-surface-veil bg-surface-800 px-2 py-1.5">
-            {!rune && (
-              <span className="text-fine text-surface-400">{m.cn_draft_rune_inspect()}</span>
-            )}
-            {rune && (
-              <>
-                <div className="flex items-center gap-2">
-                  <GuideImage entry={rune} className="size-7 rounded-full" />
-                  <div>
-                    <strong className="block text-xs text-surface-100">{rune.name}</strong>
-                    <span className="text-fine text-surface-400">
-                      {m.cn_draft_single_rune()}
-                      {rune.games && <> · {m.cn_draft_games_label({ count: rune.games })}</>}
-                    </span>
-                  </div>
-                </div>
-                <RuneRates pickRate={rune.pickRate} winRate={rune.winRate} />
-              </>
-            )}
-          </div>
-          <div className="grid grow gap-2 px-2 pt-2 @[330px]:grid-cols-[1.15fr_1fr]">
+        <div className="grid grow gap-2 px-2 pt-2 @[330px]:grid-cols-[1.15fr_1fr]">
+          <RuneTree rows={guide.primary} label={m.cn_draft_primary_label()} path={guide.paths[0]} />
+          {(guide.secondary.length > 0 || shards.length > 0) && (
             <RuneTree
-              rows={guide.primary}
-              label={m.cn_draft_primary_label()}
-              path={guide.paths[0]}
-              onInspect={inspect}
+              rows={guide.secondary}
+              label={m.cn_draft_secondary_label()}
+              path={guide.paths[1]}
+              shards={shards}
             />
-            {(guide.secondary.length > 0 || shards.length > 0) && (
-              <RuneTree
-                rows={guide.secondary}
-                label={m.cn_draft_secondary_label()}
-                path={guide.paths[1]}
-                onInspect={inspect}
-                shards={shards}
-              />
-            )}
-          </div>
-        </>
+          )}
+        </div>
       )}
       {guide.primary.length === 0 && <p className="p-2">{m.cn_draft_empty_hint()}</p>}
     </section>
