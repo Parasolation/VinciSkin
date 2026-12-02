@@ -104,7 +104,17 @@ export function CnMayhemGuide({
               aria-pressed={split ? c.key === slug : undefined}
               className="flex w-full items-center gap-1.5 rounded bg-surface-800 p-1.5 text-left hover:bg-surface-700 aria-pressed:bg-accent-500/15 aria-pressed:ring-1 aria-pressed:ring-accent-400 aria-pressed:ring-inset"
             >
-              <span className="w-5 text-right text-fine text-surface-400 tabular-nums">
+              <span
+                className={`w-5 text-right text-fine font-semibold tabular-nums ${
+                  c.rank === 1
+                    ? "text-amber-300"
+                    : c.rank === 2
+                      ? "text-slate-300"
+                      : c.rank === 3
+                        ? "text-amber-600"
+                        : "text-surface-400"
+                }`}
+              >
                 {c.rank ?? "—"}
               </span>
               <GuideImage entry={c} iconOnly className="size-7 rounded" />
@@ -123,8 +133,8 @@ export function CnMayhemGuide({
     <div
       className={
         split
-          ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md bg-surface-800 p-2"
-          : "flex items-center gap-2 rounded-md bg-surface-800 p-2"
+          ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 rounded-lg border border-surface-veil/70 bg-surface-800/85 p-2.5 shadow-xs"
+          : "flex items-center gap-2.5 rounded-lg border border-surface-veil/70 bg-surface-800/85 p-2.5 shadow-xs"
       }
     >
       <GuideImage entry={current} className="row-span-2 size-10 rounded" />

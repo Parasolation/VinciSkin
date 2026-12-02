@@ -19,9 +19,18 @@ import {
 import { augmentAssets, rankAugments, referenceQuery, type AugmentRow } from "../mayhemSources";
 
 const tabs = {
-  silver: { label: m.cn_mayhem_silver, color: "text-slate-300" },
-  gold: { label: m.cn_mayhem_gold, color: "text-amber-300" },
-  prismatic: { label: m.cn_mayhem_prismatic, color: "text-fuchsia-300" },
+  silver: {
+    label: m.cn_mayhem_silver,
+    color: "text-slate-300 aria-pressed:border-slate-300/60 aria-pressed:bg-slate-400/15",
+  },
+  gold: {
+    label: m.cn_mayhem_gold,
+    color: "text-amber-300 aria-pressed:border-amber-400/60 aria-pressed:bg-amber-500/15",
+  },
+  prismatic: {
+    label: m.cn_mayhem_prismatic,
+    color: "text-fuchsia-300 aria-pressed:border-fuchsia-400/60 aria-pressed:bg-fuchsia-500/15",
+  },
 };
 const side = Math.ceil(Math.sqrt(atlasEntries.length));
 const localIcons = atlasEntries.map((a, index) => ({ ...a, index }));
@@ -116,9 +125,9 @@ export function CnMayhemAugments({
     external.isLoading || more.isLoading || (fallback && (release.isLoading || stats.isLoading));
   const failed = external.isError || more.isError;
   return (
-    <section className="flex flex-col rounded-md bg-surface-800 p-2 has-[li:nth-child(3)]:grow min-[550px]:has-[li:nth-child(3)]:min-h-[260px] min-[550px]:has-[li:nth-child(3)]:basis-0">
-      <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-        <h3 className="font-semibold">{m.cn_mayhem_augments()}</h3>
+    <section className="flex flex-col rounded-lg border border-surface-veil/70 bg-surface-800/85 p-2.5 shadow-xs has-[li:nth-child(3)]:grow min-[550px]:has-[li:nth-child(3)]:min-h-[260px] min-[550px]:has-[li:nth-child(3)]:basis-0">
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <h3 className="font-semibold text-surface-100">{m.cn_mayhem_augments()}</h3>
         {desktop && (
           <span className="border-l border-surface-veil pl-2 text-fine text-surface-400">
             {m.cn_draft_winrate_label()}
@@ -130,17 +139,17 @@ export function CnMayhemAugments({
           onChange={(e) => setSearch(e.target.value)}
           aria-label={m.cn_mayhem_search()}
           placeholder={m.cn_mayhem_search()}
-          className="ml-auto w-24 min-w-0 rounded border border-surface-veil bg-surface-900 px-1.5 py-0.5 text-fine"
+          className="ml-auto w-28 min-w-0 rounded-md border border-surface-veil/70 bg-surface-900/90 px-2 py-1 text-fine transition focus:border-accent-400/70 focus:outline-none"
         />
       </div>
-      <div role="group" aria-label={m.cn_mayhem_augments()} className="mb-1 grid grid-cols-3 gap-1">
+      <div role="group" aria-label={m.cn_mayhem_augments()} className="mb-2 grid grid-cols-3 gap-1.5">
         {rarities.map((kind) => (
           <button
             type="button"
             key={kind}
             aria-pressed={rarity === kind}
             onClick={() => setRarity(kind)}
-            className={`flex items-center justify-center gap-1 rounded border border-transparent bg-surface-900 py-1 font-semibold aria-pressed:border-current ${tabs[kind].color}`}
+            className={`flex items-center justify-center gap-1 rounded-md border border-surface-veil/50 bg-surface-900/80 py-1 font-semibold transition hover:bg-surface-900 ${tabs[kind].color}`}
           >
             <DiamondIcon weight={rarity === kind ? "fill" : "regular"} />
             {tabs[kind].label()}
@@ -161,7 +170,7 @@ export function CnMayhemAugments({
               return (
                 <li
                   key={a.id ?? a.name}
-                  className="flex min-w-0 items-center gap-1.5 rounded bg-surface-900 px-1.5 py-1"
+                  className="flex min-w-0 items-center gap-2 rounded-md border border-surface-veil/50 bg-surface-900/75 px-2 py-1.5 transition hover:border-accent-400/40 hover:bg-surface-900"
                   title={[
                     a.name,
                     sourceNotes[a.source],
@@ -180,7 +189,13 @@ export function CnMayhemAugments({
                   <div className="min-w-0 leading-tight">
                     <strong className="block truncate font-semibold">{a.name}</strong>
                     <span
-                      className={`block text-xs font-semibold tabular-nums ${desktop ? "text-accent-300" : "text-accent-400"}`}
+                      className={`block text-xs font-semibold tabular-nums ${
+                        a.winRate >= 53
+                          ? "text-emerald-300"
+                          : desktop
+                            ? "text-accent-300"
+                            : "text-accent-400"
+                      }`}
                     >
                       {!desktop && m.cn_draft_winrate_label() + " "}
                       {a.winRate.toLocaleString(undefined, {

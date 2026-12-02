@@ -33,7 +33,7 @@ function gearHint(name: string, build: ReturnType<typeof parseDraftGuide>["start
 export function CnOpeningCard({ guide }: { guide: ReturnType<typeof parseDraftGuide> }) {
   const boots = guide.boots.icons[0];
   return (
-    <div className="rounded-md bg-surface-800 px-2 py-1.5 text-surface-100 @[510px]:grid @[510px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] @[510px]:gap-4">
+    <div className="rounded-lg border border-surface-veil/70 bg-surface-800/85 px-2.5 py-2 text-surface-100 shadow-xs @[510px]:grid @[510px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] @[510px]:gap-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-surface-veil pb-1.5 @[510px]:flex-col @[510px]:items-start @[510px]:justify-center @[510px]:border-e @[510px]:border-b-0 @[510px]:pe-2 @[510px]:pb-0">
         <h4 className="text-fine font-medium text-surface-300">{m.cn_draft_spell_pickrate()}</h4>
         <ul

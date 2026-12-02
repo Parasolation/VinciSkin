@@ -120,7 +120,7 @@ function RuneTree({
         {path && <b className="text-sm text-surface-100">{path.name}</b>}
         {label}
       </h4>
-      <div className="flex grow flex-col justify-between gap-2 rounded-md bg-surface-900 px-1 pt-2 pb-1">
+      <div className="flex grow flex-col justify-between gap-2 rounded-lg border border-surface-veil/50 bg-surface-900/75 px-1.5 pt-2.5 pb-1.5">
         {rows.map((row, index) => (
           <RuneRow key={index} row={row} />
         ))}
@@ -159,12 +159,12 @@ export function RuneCard({ guide }: { guide: Guide }) {
   const index = choice?.guide === guide ? choice.index : 0;
   const page = guide.runePages[index] ?? guide.runePages[0];
   return (
-    <section className="@container flex grow-[4] flex-col overflow-hidden rounded-md bg-surface-800">
+    <section className="@container flex grow-[4] flex-col overflow-hidden rounded-lg border border-surface-veil/70 bg-surface-800/85 shadow-xs">
       {guide.runePages.some((entry) => entry.primary.length) && (
         <div
           role="group"
           aria-label={m.cn_draft_runes_title()}
-          className="flex flex-wrap gap-1 border-b border-surface-veil px-1.5 py-1"
+          className="flex flex-wrap gap-1.5 border-b border-surface-veil/70 bg-surface-900/35 px-2 py-1.5"
         >
           {guide.runePages.map((entry, i) => {
             const stone = entry.keystone ?? entry.primary[0]?.find((option) => option.selected);
@@ -219,15 +219,15 @@ export function RuneCard({ guide }: { guide: Guide }) {
 }
 
 const planButton =
-  "inline-flex flex-1 items-center justify-start gap-1.5 rounded-md border border-surface-veil bg-surface-900 px-2 py-1 text-xs text-surface-300 hover:border-accent-400 focus-visible:outline-accent-400 aria-pressed:border-accent-400 aria-pressed:bg-accent-500/10 aria-pressed:text-surface-100";
+  "inline-flex flex-1 items-center justify-start gap-2 rounded-lg border border-surface-veil/70 bg-surface-900/80 px-2.5 py-1.5 text-xs text-surface-300 transition hover:border-accent-400/70 hover:bg-surface-900 focus-visible:outline-accent-400 aria-pressed:border-accent-400 aria-pressed:bg-accent-500/15 aria-pressed:text-surface-100 aria-pressed:shadow-xs";
 
 function RunePageContents({ guide }: { guide: RunePage }) {
   const shards = guide.shards.flatMap((row) => row.filter((option) => option.selected));
 
   return (
-    <section className="@container flex grow flex-col overflow-hidden rounded-md bg-surface-800">
+    <section className="@container flex grow flex-col overflow-hidden bg-transparent">
       {guide.primary.length > 0 && (
-        <div className="grid grow gap-2 px-2 pt-2 @[330px]:grid-cols-[1.15fr_1fr]">
+        <div className="grid grow gap-2.5 p-2.5 @[330px]:grid-cols-[1.15fr_1fr]">
           <RuneTree rows={guide.primary} label={m.cn_draft_primary_label()} path={guide.paths[0]} />
           {(guide.secondary.length > 0 || shards.length > 0) && (
             <RuneTree
@@ -251,15 +251,15 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
   return (
     <section
       aria-label={title}
-      className="flex grow-[2] flex-col overflow-hidden rounded-md border border-surface-veil bg-surface-800"
+      className="flex grow-[2] flex-col overflow-hidden rounded-lg border border-surface-veil/70 bg-surface-800/85 shadow-xs"
     >
       <table aria-label={title} className="w-full grow table-fixed border-collapse text-left">
-        <thead className="bg-surface-700 text-fine text-surface-300">
+        <thead className="border-b border-surface-veil/70 bg-surface-700/45 text-fine text-surface-300">
           <tr>
             <th
               scope="col"
               aria-label={title}
-              className="px-2 py-1 text-xs font-semibold text-surface-100"
+              className="px-2.5 py-1.5 text-xs font-semibold text-surface-100"
             >
               {general && <span>{m.cn_draft_general_scope()}</span>}
             </th>
@@ -273,8 +273,11 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
         </thead>
         <tbody>
           {builds.map((build, row) => (
-            <tr key={row} className="border-t border-surface-veil">
-              <td className="px-2 py-1">
+            <tr
+              key={row}
+              className="border-t border-surface-veil/50 transition-colors hover:bg-surface-700/25"
+            >
+              <td className="px-2.5 py-1.5">
                 <ol className="flex flex-wrap items-center gap-y-1 group-data-[desktop=true]/guide:justify-center group-data-[desktop=true]/guide:gap-x-1">
                   {build.icons.map((item, i) => (
                     <li key={i} className="flex items-center">
@@ -284,7 +287,7 @@ export function ItemCard({ guide, general = false }: { guide: Guide; general?: b
                       <GuideImage
                         entry={item}
                         iconOnly
-                        className="size-7 rounded-sm object-contain group-data-[desktop=true]/guide:size-9"
+                        className="size-7 rounded-sm object-contain ring-1 ring-white/10 group-data-[desktop=true]/guide:size-9"
                       />
                     </li>
                   ))}
@@ -333,21 +336,27 @@ export function Matchups({
     <section
       className={
         desktop
-          ? "grid gap-2 @[750px]:col-span-2 @[750px]:grid-cols-2 [&>div]:overflow-hidden [&>div]:rounded-md [&>div]:bg-surface-800"
-          : "overflow-hidden rounded-md bg-surface-800"
+          ? "grid gap-2.5 @[750px]:col-span-2 @[750px]:grid-cols-2 [&>div]:overflow-hidden [&>div]:rounded-lg [&>div]:border [&>div]:border-surface-veil/70 [&>div]:bg-surface-800/85 [&>div]:shadow-xs"
+          : "overflow-hidden rounded-lg border border-surface-veil/70 bg-surface-800/85 shadow-xs"
       }
     >
       {groups.map(([label, rows, color]) => (
         <div key={label}>
-          <header className="flex flex-wrap items-center justify-between gap-1 bg-surface-700 px-3 py-1.5">
-            <h3 className="text-xs font-semibold">{label}</h3>
+          <header className="flex flex-wrap items-center justify-between gap-1 border-b border-surface-veil/60 bg-surface-700/45 px-3 py-1.5">
+            <h3 className="text-xs font-semibold text-surface-100">{label}</h3>
             <span className="text-fine text-surface-400">{m.cn_draft_rate_label({ name })}</span>
           </header>
           {rows.length ? (
-            <ul className="grid grid-cols-5 gap-1 p-2">
+            <ul className="grid grid-cols-5 gap-1.5 p-2.5">
               {rows.map((row) => (
-                <li key={row.name} className="flex min-w-0 flex-col items-center gap-1 text-center">
-                  <GuideImage entry={row} className="size-9 rounded-full object-cover" />
+                <li
+                  key={row.name}
+                  className="flex min-w-0 flex-col items-center gap-1 rounded-md bg-surface-900/45 px-1 py-1.5 text-center"
+                >
+                  <GuideImage
+                    entry={row}
+                    className="size-9 rounded-full object-cover ring-1 ring-white/10"
+                  />
                   <span title={row.name} className="max-w-full truncate text-fine">
                     {row.name}
                   </span>
